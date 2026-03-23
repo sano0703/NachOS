@@ -7,6 +7,7 @@
 
 #include "thread_test_garden.hh"
 #include "system.hh"
+#include "semaphore.hh"
 
 #include <stdio.h>
 
@@ -15,6 +16,7 @@ static const unsigned NUM_TURNSTILES = 2;
 static const unsigned ITERATIONS_PER_TURNSTILE = 50;
 static bool done[NUM_TURNSTILES];
 static int count;
+Semaphore sem_garden = Semaphore("thread_test_garden_semaphore", 1);
 
 static void
 Turnstile(void *n_)
@@ -23,10 +25,29 @@ Turnstile(void *n_)
 
     for (unsigned i = 0; i < ITERATIONS_PER_TURNSTILE; i++) {
         int temp = count;
+        //printf("Turnstile %u yielding with temp=%u.\n", *n, temp);
+        //currentThread->Yield();
+        //printf("Turnstile %u back with temp=%u.\n", *n, temp);
+        count = temp + 1;
+        currentThread->Yield();
+    }
+    printf("Turnstile %u finished. Count is now %u.\n", *n, count);
+    done[*n] = true;
+}
+
+static void
+TurnstileSemaphore(void *n_)
+{
+    unsigned *n = (unsigned *) n_;
+
+    for (unsigned i = 0; i < ITERATIONS_PER_TURNSTILE; i++) {
+        sem_garden.P();
+        int temp = count;
         printf("Turnstile %u yielding with temp=%u.\n", *n, temp);
         currentThread->Yield();
         printf("Turnstile %u back with temp=%u.\n", *n, temp);
         count = temp + 1;
+        sem_garden.V();
         currentThread->Yield();
     }
     printf("Turnstile %u finished. Count is now %u.\n", *n, count);
@@ -48,7 +69,7 @@ ThreadTestGarden()
         printf("Name: %s\n", names[i]);
         values[i] = i;
         Thread *t = new Thread(names[i]);
-        t->Fork(Turnstile, (void *) &(values[i]));
+        t->Fork(TurnstileSemaphore, (void *) &(values[i]));
     }
    
     // Wait until all turnstile threads finish their work.  `Thread::Join` is

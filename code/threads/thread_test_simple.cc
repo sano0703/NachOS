@@ -10,14 +10,27 @@
 
 #include <stdio.h>
 #include <string.h>
-
+#ifdef SEMAPHORE_TEST
+#include "semaphore.hh"
+#endif
+#include "lib/utility.hh"
 
 /// Loop 10 times, yielding the CPU to another ready thread each iteration.
 ///
 /// * `name` points to a string with a thread name, just for debugging
 ///   purposes.
 
-bool thread2Done = false;
+// Number of threads that will be tested (without main thread)
+const int num_threads = 4;
+const char *threads_names[num_threads] = { "1nd", "2nd", "3nd", "4nd" };
+bool threadiDone[num_threads];
+
+#ifdef SEMAPHORE_TEST
+
+Semaphore sem = Semaphore("thread_test_simple_semaphore", 3);
+
+#endif
+
 void
 SimpleThread(void *name_)
 {
@@ -25,13 +38,45 @@ SimpleThread(void *name_)
     // If the lines dealing with interrupts are commented, the code will
     // behave incorrectly, because printf execution may cause race
     // conditions.
+
+    #ifdef SEMAPHORE_TEST
+
+    char msg[1024];
+
+    sprintf(msg, "thread %s executes P()\n", currentThread->GetName());
+
+    DEBUG('5', msg);
+
+    sem.P();
+
+    #endif
+
     for (unsigned num = 0; num < 10; num++) {
         printf("*** Thread `%s` is running: iteration %u\n", currentThread->GetName(), num);
         currentThread->Yield();
     }
-    if (strcmp(currentThread->GetName(),"2nd")==0) {
-	thread2Done = true;
+
+    #ifdef SEMAPHORE_TEST
+
+    sprintf(msg, "thread %s executes V()\n", currentThread->GetName());
+
+    DEBUG('5', msg);
+
+    sem.V();
+
+    #endif
+
+    for (int i = 0; i < num_threads; i++) {
+
+        char thread_name[1024];
+        sprintf(thread_name, "%dnd", i+1);
+
+        if (strcmp(currentThread->GetName(),thread_name) == 0) {
+	        threadiDone[i] = true;
+        }
+
     }
+    
     printf("!!! Thread `%s` has finished SimpleThread\n", currentThread->GetName());
  
 }
@@ -43,15 +88,32 @@ SimpleThread(void *name_)
 void
 ThreadTestSimple()
 {
-    Thread *newThread = new Thread("2nd");
-    newThread->Fork(SimpleThread, NULL);
+
+    for (int i = 0; i < num_threads; i++) {
+        threadiDone[i] = false;
+        Thread *newThread = new Thread(threads_names[i]);
+        newThread->Fork(SimpleThread, NULL);
+    }
 
     //the "main" thread also executes the same function
     SimpleThread(NULL);
 
-   //Wait for the 2nd thread to finish if needed
-    while (!thread2Done) {
-        currentThread->Yield(); 
+   //Wait for all threads to finish if needed
+   bool all_threads_finish = false;
+    while (!all_threads_finish) {
+
+        all_threads_finish = true;
+
+        for (int i = 0; i < num_threads; i++) {
+            
+            if (!threadiDone[i]) {
+                all_threads_finish = false;
+                currentThread->Yield();
+                break; 
+            }
+
+        }
+
     }
     printf("Test finished\n");
 }
