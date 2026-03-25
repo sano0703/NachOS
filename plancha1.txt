@@ -1,0 +1,259 @@
+﻿Ejercicios resueltos de la plancha 1.
+
+
+Grupo: Di Nardo, Giro.
+
+
+Enlace al repositorio: https://git.dcc.fceia.unr.edu.ar/sistemas-operativos-2/2026/giro-dinardo/nachos
+
+
+1- Se decide emular una CPU en vez de utilizar directamente la CPU existente dado que al ser una emulación se puede experimentar con las funcionalidades nativas de un sistema operativo sin estropear el sistema operativo anfitrión.  
+Además la emulación de una cpu en lugar de utilizar directamente la cpu física es necesaria ya que Nachos se ejecuta sobre la arquitectura MIPS y nosotros utilizamos un sistema operativo con arquitectura x86-64, lo cual no nos permite ejecutar Nachos directamente.
+
+
+2- La máquina simulada para Nachos tiene, según el documento nachos-roadmap.pdf,  3968 bytes de memoria RAM (31 páginas de 128 bytes cada una). Por el contrario, en el código de Nachos podemos ver que usa 32 páginas de 128 bytes (en los archivos machine/mmu.hh y machine/disk.hh), lo cual da un total de 4096 bytes de memoria RAM. Específicamente, en el código del archivo machine/mmu.hh se define la constante DEFAULT_NUM_PHYS_PAGES en 32, que claramente es donde se especifica el número de páginas físicas. Para el tamaño de página existe la constante PAGE_SIZE en el archivo machine/mmu.h que se le asigna el valor de SECTOR_SIZE, que es una constante definida en el archivo machine/disk.hh, el cual tiene el valor de 128.
+
+
+3- Podemos modificar DEFAULT_NUM_PHYS_PAGES (en machine/mmu.hh, esto modifica el número de páginas físicas) y SECTOR_SIZE (machine/disk.hh, esto modifica el tamaño de un sector), ya que PAGE_SIZE = SECTOR_SIZE. El tamaño de una página física es igual al tamaño de un sector, por lo tanto estamos modificando el tamaño de una página.
+Esto no es recomendado dado que estos parámetros del hardware emulado son utilizados en otros sectores del sistema operativo y se puede romper el código o funcionar de una manera no deseada. Una alternativa que nos permite modificar el tamaño de la memoria de manera más segura es cambiar el número de páginas físicas mediante el argumento ‘-m’. De esta manera, nachos [-m  <num phys pages>] .
+
+
+4-  Un disco se divide en “tracks”, y cada track se divide en sectores (cada track tiene el mismo número de sectores), y cada sector tiene el mismo número de bytes de almacenamiento. El número de tracks junto a la cantidad de sectores y al tamaño de cada sector determinan el tamaño del disco.
+NUM_SECTORS = SECTORS_PER_TRACK * NUM_TRACKS = 32*32 = 1024
+Luego el tamaño total de un disco es NUM_SECTORS * SECTOR_SIZE = 1024 * 128 bytes = 131072 bytes. En el código, en machine/disk.cc, a este tamaño se le suma la variable MAGIC_SIZE que es del tamaño de un entero que se sitúa al comienzo del disco (el disco es un archivo). Este entero se utiliza para diferenciar a un disco de un archivo UNIX genérico.
+
+
+5- En machine/encoding.hh hay un enum la cual lista las 63 instrucciones simuladas. Las instrucciones son:
+ADD, ADDI, ADDIU, ADDU, AND, ANDI, BEQ, BGEZ, BGEZAL, BGTZ, BLEZ, BLTZ, BLTZAL, BNE, DIV, DIVU, J, JAL, JALR, JR, LB, LBU, LH, LHU, LUI, LW, LWL, LWR, MFHI, MFLO, MTHI, MTLO, MULT, MULTU, NOR, OR, ORI, RFE, SB, SH, SLL, SLLV, SLT, SLTI, SLTIU, SLTU, SRA, SRAV, SRL, SRLV, SUB, SUBU, SW, SWL, SWR, XOR, XORI, SYSCALL, RES, UNIMP.
+Cabe aclarar que RES y UNIMP no forman parte del manual de MIPS, son 2 opcodes especiales. UNIMP significa que la instrucción es legal pero todavía no fue implementada por el simulador. RES significa que es un opcode reservado (no es respaldado por la arquitectura).
+
+
+6- La función main está definida en threads/main.cc. Nos dimos cuenta de esto ya que es la única función main que procesa los parámetros que se usan al ejecutar Nachos.
+La función main del ejecutable nachos del directorio userprog se define en el archivo userprog/prog_test.cc, específicamente es la función StartProcess(). Nos dimos cuenta de esto ya que en una sección de threads/main.cc, cuando se ejecuta nachos con la bandera -x (para ejecutar un programa), se llama a la función StartProcess() de userprog/prog_test.cc, que ejecuta el respectivo programa.
+
+
+7- No se incluyen las llamadas a funciones de librerías de c/c++ (ej. printf, strcmp, etc).
+* main llama a Initialize, que está en el archivo threads/system.cc
+   * Initialize llama a ASSERT, que está en el archivo lib/assert.hh
+   * Initialize llama a ParseDebugOpts, que está en el archivo threads/system.cc
+   * Initialize llama a RandomInit, que está en el archivo machine/system_dep.cc
+   * Initialize llama a SetFlags, que está en el archivo lib/debug.cc
+   * Initialize llama a SetOpts, que está en el archivo lib/debug.cc
+   * Initialize llama al constructor Timer, que está en el archivo machine/timer.cc
+   * Initialize llama al constructor Thread, que está en el archivo threads/thread.cc
+   * Initialize llama a SetStatus, que está en el archivo threads/thread.cc
+   * Initialize llama a Enable, que está en el archivo machine/interrupt.cc
+   * Initialize llama a CallOnUserAbort, que está en el archivo machine/system_dep.cc
+   * Initialize llama al constructor Debugger, que está en el archivo userprog/debugger.hh
+   * Initialize llama al constructor Machine, que está en el archivo machine/machine.cc
+   * Initialize llama a SetExceptionHandlers, que está en el archivo userprog/exception.cc
+   * Initialize llama al constructor SynchDisk, que está en el archivo filesys/synch_disk.cc
+   * Initialize llama al constructor FileSystem, que está en el archivo filesys/file_system.cc
+* main llama a DEBUG, que está en el archivo lib/utility.hh
+   * DEBUG llama a Print, que está en el archivo lib/debug.cc
+* main llama a SysInfo, que está en el archivo threads/sys_info.cc
+* main llama a PrintVersion, que está en el archivo threads/main.cc
+* main llama a ThreadTest, que está en el archivo threads/thread_test.cc
+   * ThreadTest llama a DEBUG, que está en el archivo lib/utility.hh
+   * ThreadTest llama a Run, que está en el archivo threads/thread_test.cc
+* main llama a Halt, que está en el archivo machine/interrupt.cc
+   * Halt llama a Print, que está en el archivo machine/statistics.cc
+   * Halt llama a Cleanup, que está en el archivo threads/system.cc
+* main llama a ASSERT, que está en el archivo lib/assert.hh
+   * ASSERT llama a Assert, que está en el archivo lib/assert.cc
+* main llama a StartProcess, que está en el archivo userprog/prog_test.cc
+   * StartProcess llama a ASSERT, que está en el archivo lib/assert.hh
+   * StartProcess llama a Open, que está en el archivo filesys/file_system.cc
+   * StartProcess llama al constructor AddressSpace, que está en el archivo userprog/address_space.cc
+   * StartProcess llama al destructor de OpenFile, que está en el archivo filesys/open_file.cc
+   * StartProcess llama a InitRegisters, que está en el archivo userprog/address_space.cc
+   * StartProcess llama a RestoreState, que está en el archivo userprog/address_space.cc
+   * StartProcess llama a Run, que está en el archivo machine/mips_sim.cc
+   * StartProcess llama a ASSERT, que está en el archivo lib/assert.hh
+* main llama a ConsoleTest, que está en el archivo userprog/prog_test.cc
+   * ConsoleTest llama al constructor Console, que está en el archivo machine/console.cc
+   * ConsoleTest llama al constructor Semaphore, que está en el archivo threads/semaphore.cc
+   * ConsoleTest llama a P, que está en el archivo threads/semaphore.cc
+   * ConsoleTest llama a GetChar, que está en el archivo machine/console.cc
+   * ConsoleTest llama a PutChar, que está en el archivo machine/console.cc
+* main llama a Copy, que está en el archivo filesys/fs_test.cc
+   * Copy llama a ASSERT, que está en el archivo lib/assert.hh
+   * Copy llama a fopen de la librería estándar de unix
+   * Copy llama a fseek de la librería estándar de unix
+   * Copy llama a ftell de la librería estándar de unix
+   * Copy llama a DEBUG, que está en el archivo lib/utility.hh
+   * Copy llama a Create, que está en el archivo filesys/file_system.cc
+   * Copy llama a fclose de la librería estándar
+   * Copy llama a Open, que está en el archivo filesys/file_system.cc
+   * Copy llama a fread de la librería estándar
+   * Copy llama a Write, que está en el archivo filesys/open_file.cc
+   * Copy llama al destructor de OpenFile, que está en el archivo filesys/open_file.cc
+* main llama a Print, que está en el archivo filesys/fs_test.cc
+   * Print llama a Open, que está en el archivo filesys/file_system.cc
+   * Print llama a Read, que está en el archivo filesys/open_file.cc
+* main llama a Remove, que está en el archivo filesys/file_system.cc
+   * Remove llama a ASSERT, que está en el archivo lib/assert.hh
+   * Remove llama al constructor Directory, que está en el archivo filesys/directory.cc
+   * Remove llama a FetchFrom, que está en el archivo filesys/directory.cc
+   * Remove llama a Find, que está en el archivo filesys/directory.cc
+   * Remove llama al destructor de Directory, que está en filesys/directory.cc
+   * Remove llama al constructor FileHeader, que está en el archivo filesys/file_header.hh
+   * Remove llama a FetchFrom, que está en el archivo filesys/file_header.cc
+   * Remove llama al constructor Bitmap, que está en el archivo lib/bitmap.cc
+   * Remove llama a FetchFrom, que está en el archivo lib/bitmap.cc
+   * Remove llama a Deallocate, que está en el archivo filesys/file_header.cc
+   * Remove llama a Clear, que está en el archivo lib/bitmap.cc
+   * Remove llama a Remove, que está en el archivo filesys/directory.cc
+   * Remove llama a WriteBack, que está en el archivo lib/bitmap.cc
+   * Remove llama a WriteBack, que está en el archivo filesys/directory.cc
+   * Remove llama a al destructor de FileHeader, que está en el archivo filesys/file_header.hh
+   * Remove llama al destructor de Directory, que está en el archivo filesys/directory.cc
+   * Remove llama al destructor de Bitmap, que está en el archivo lib/bitmap.cc
+
+
+* main llama a List, que está en el archivo filesys/file_system.cc
+   * List llama al constructor Directory del archivo filesys/directory.cc
+   * List llama a FetchFrom, que está en el archivo filesys/directory.cc
+   * List llama a List, que está en el archivo filesys/directory.cc
+   * List llama al destructor de Directory, que está en el archivo filesys/directory.cc
+* main llama a Print, que está en el archivo filesys/file_system.cc
+   * Print llama al constructor FileHeader, que está en el archivo filesys/file_header.cc
+   * Print llama al constructor Bitmap, que está en el archivo lib/bitmap.cc
+   * Print llama al constructor Directory, que está en el archivo filesys/directory.cc
+   * Print llama a FetchFrom, que está en el archivo filesys/file_header.cc
+   * Print llama a Print, que estopa en el archivo filesys/file_header.cc
+   * Print llama a FetchFrom, que está en el archivo lib/bitmap.cc
+   * Print llama a Print, que está en el archivo lib/bitmap.cc
+   * Print llama a FetchFrom, que está en el archivo filesys/directory.cc
+   * Print llama a Print, que está en el archivo filesys/directory.cc
+   * Print llama al destructor de FileHeader, que está en el archivo filesys/file_header.cc
+   * Print llama al destructor de Bitmap, que está en el archivo lib/bitmap.cc
+   * Print llama al destructor de Directory, que está en el archivo  filesys/directory.cc
+* main llama a Check, que está en el archivo filesys/file_system.cc
+   * Check llama a DEBUG, que está en el archivo lib/utility.hh
+   * Check llama al constructor Bitmap, que está en el archivo lib/bitmap.cc
+   * Check llama a Mark, que está en el archivo lib/bitmap.cc
+   * Check llama al constructor FileHeader, que está en el archivo filesys/file_header.hh
+   * Check llama a GetRaw, que está en el archivo filesys/file_header.hh
+   * Check llama a FetchFrom, que está en el archivo filesys/file_header.hh
+   * Check llama a CheckForError, que está en el archivo filesys/file_system.cc
+   * Check llama a CheckFileHeader, que está en el archivo filesys/file_system.cc
+   * Check llama al destructor de FileHeader, que está en el archivo filesys/file_header.hh
+   * Check llama a FetchFrom, que está en el archivo lib/bitmap.cc
+   * Check llama al constructor de Directory, que está en el archivo filesys/directory.cc
+   * Check llama a GetRaw, que está en el archivo filesys/directory.cc
+   * Check llama a FetchFrom, que está en el archivo filesys/directory.cc
+   * Check llama a CheckDirectory, que está en el archivo filesys/file_system.cc
+   * Check llama al destructor de Directory, que está en el archivo filesys/directory.cc
+   * Check llama a CheckBitmaps, que está en el archivo filesys/file_system.cc
+   * Check llama al destructor de Bitmap, que está en el archivo lib/bitmap.cc
+* main llama a PerformanceTest, que está en el archivo filesys/fs_test.cc
+   * PerformanceTest llama a Print, que está en el archivo machine/statistics
+   * PerformanceTest llama a FileWrite, que está en el archivo filesys/fs_test.cc
+   * PerformanceTest llama a FileRead, que está en el archivo filesys/fs_test.cc
+   * PerformanceTest llama a Remove, que está en el archivo filesys/file_system
+   * PerformanceTest llama a Print, que está en el archivo machine/statistics.cc
+* main llama a Finish, que está en el archivo threads/thread.cc
+   * Finish llama a SetLevel, que está en el archivo machine/interrupt.cc
+   * Finish llama a ASSERT, que está en el archivo lib/assert.hh
+   * Finish llama a DEBUG, que está en el archivo lib/utility.hh
+   * Finish llama a GetName, que está en el archivo threads/thread.cc
+   * Finish llama a Sleep, que está en el archivo threads/thread.cc
+
+
+
+
+8- La macro ASSERT está definida en lib/assert.hh y se importa en lib/utility.hh. ASSERT es una macro definida en base a una función que se define en lib/assert.cc, la cual escribe en el filedescriptor stderr un mensaje que especifica que hubo en error de assertion, junto con la expresión que evaluó false, el nombre del archivo y la línea específica donde se encontraba ese ASSERT. Luego de esto, procede a abortar el proceso Nachos.
+
+
+La macro DEBUG está definida en lib/utility.hh, en base a la función Print de la instancia de objeto debug de la clase Debug definida en ese mismo archivo. La macro DEBUG recibe una cantidad variable de argumentos (que serían el nombre de una bandera de debug, un mensaje y los parámetros del mensaje) y lo que hace es imprimir el mensaje especificado si la bandera pasada por parámetro a DEBUG está activada (estará activa si se especificó tal bandera al ejecutar Nachos). DEBUG escribe en el stdout la siguiente información: el mensaje formateado, el nombre del archivo, la línea donde se encuentra la macro DEBUG llamada, el nombre de la función desde donde se hizo el llamado y el prefijo de la bandera. 
+
+
+9- Las banderas de depuración y su función se encuentran en lib/debug.hh y son las siguientes:
+* `+` : Enciende todos los mensajes de depuración.
+* `t` : Muestra mensajes sobre los threads(hilos).
+* `s` : Muestra mensajes sobre los semáforos, locks, y condiciones.
+* `i` : Muestra los mensajes sobre la emulación de interrupciones.
+* `m` : Muestra mensajes sobre la emulación de la máquina.
+* `d` :  Muestra mensajes sobre la emulación del disco.
+* `f` :  Muestra mensajes sobre el sistema de archivos.
+* `a` :  Muestra mensajes sobre el espacio de direcciones.
+* `e` : Muestra mensajes sobre el manejo de excepciones.
+
+
+10- La constante FILESYS STUB está definida en los archivos userprog/Makefile y vmem/Makefile.
+La constante FILESYS_NEEDED está definida en los archivos filesys/Makefile, userprog/Makefile y vmem/Makefile.
+
+
+La constante USER_PROGRAM está definida en los archivos filesys/Makefile, userprog/Makefile y vmem/Makefile.
+Estas constantes se definen al momento de la compilación, por lo tanto no están definidas en ningún archivo de código .cc o .hh.
+
+
+11- Esta información se encuentra en threads/main.cc.
+La manera de usarlos es la siguiente:
+
+
+nachos  [-d <debugflags>]  [-do <debugopts>] 
+              [-rs  <random seed #>]  [-z ]  [ -tt | -tN ] 
+              [-m  <num phys pages>]  [-i ]
+              [-s ] [-x  <nachos file>]  [-tc  <consoleIn>  <consoleOut>] 
+              [-f ]  [-cp  <unix file>  <nachos file>]  [-pr  <nachos file>]
+              [-rm  <nachos file>]  [-ls ]  [-D ]  [-c ]  [-tf ]
+
+
+Los argumentos son los siguientes.
+
+
+Opciones generales
+* `-d`  -- Causa que se impriman ciertos mensajes de depuración.
+* `-do` -- Enciende opciones que modifican el comportamiento al momento de imprimir mensajes de depuración.
+* `-rs` – Hace que ocurra ‘Yield’ en lugares al azar pero repetibles. YIELD es una operación mediante la cual un hilo en ejecución cede voluntariamente el control del procesador para que otro hilo pueda ejecutarse.
+* `-z`  -- Imprime información de la versión y de copyrights y luego cierra el programa.
+* `-m`  -- Tamaño de la memoria física emulada (en páginas).
+* `-i`  -- Muestra la información del sistema.
+
+
+Opciones de *THREADS* 
+* `-tt`  -- Pone a prueba el subsistema de hilos; se le pide al usuario a elegir un test de una colección de tests disponibles para correrlo .
+* `-tN` -- Corre el test N-ésimo.
+
+
+Opciones de *USER_PROGRAM*
+* `-s`  -- Causa que los programas de usuario sean ejecutados en el modo single-step. 
+* `-x`  -- Corre un programa de usuario.
+* `-tc` -- Pone a prueba la consola.
+
+
+Opciones de *FILESYS*
+* `-f`  -- Formatea el disco físico. 
+* `-cp` -- Copia un archivo desde UNIX a Nachos.
+* `-pr` -- Imprime un archivo Nachos en la salida estándar.
+* `-rm` -- Elimina un archivo Nachos del sistema de archivos.
+* `-ls` -- Hace una lista de los contenidos del directorio de Nachos.
+* `-D`  -- Imprime los contenidos de todo el sistema de archivos.
+* `-c`  -- Verifica la integridad del sistema de archivos.
+* `-tf` -- Pone a prueba el rendimiento del sistema de archivo de Nachos. 
+
+
+12- La solución se encuentra en el repositorio de GitLab.
+
+
+13- La clase List define una lista simplemente enlazada en la cual cada elemento apunta a un único elemento en la lista. Y la clase SynchList define una lista simplemente enlazada thread-safe, la cual cumple lo siguiente: 
+* Los hilos que intenten remover un item de la lista van a esperar hasta que la lista tenga al menos un elemento.
+* Solo un hilo a la vez puede acceder a la estructura de datos de la lista.
+La diferencia entre las dos clases es lo mencionado anteriormente, la clase SynchList ademas de ser una lista, tiene la propiedad de ser una estructura thread-safe.
+
+
+14- La solución se encuentra en el repositorio de GitLab.
+
+
+15- La solución se encuentra en el repositorio de GitLab.
+
+
+16 - La solución se encuentra en el repositorio de GitLab.
+
+
+17- En threads/thread_test_garden.cc comentamos las líneas 26,27 y 28. De esta manera la suma en 1 del contador en cada torniquete se hace de manera atómica evitando que se modifique el contador de forma concurrente. Las líneas 26 y 28 fueron comentadas debido a que se menciona el uso de yield. La solución se encuentra en el repositorio de GitLab.
+
+
+18- La solución se encuentra en el repositorio de GitLab.
