@@ -77,8 +77,12 @@ private:
     const char *name;
 
     // Other needed fields are to be added here.
-    Lock lock;
-    SynchList<Semaphore>sem_list;
+    Semaphore *s;
+    Lock *x;
+    Lock *m;
+    int waiters;
+    Semaphore *h;
+    
 };
 
 

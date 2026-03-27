@@ -23,15 +23,19 @@
 
 Condition::Condition(const char *debugName, Lock *conditionLock)
 {
-
+    waiters = 0;
     name = debugName;
-    lock = conditionLock;
-    sem_list = new SynchList<Semaphore>();
+    m = conditionLock;
+    s = new Semaphore("s", 0);
+    x = new Lock("x");
+    h = new Semaphore("h", 0);
 }
 
 Condition::~Condition()
 {
-    delete sem_list;
+    delete s;
+    delete x;
+    delete h;
 }
 
 const char *
@@ -43,27 +47,36 @@ Condition::GetName() const
 void
 Condition::Wait()
 {
-    ASSERT(lock->IsHeldByCurrentThread);
-
-    Semaphore sem_wait = Semaphore("Semaphore Wait", 0);
-    sem_list->Append(sem_wait);
-    lock->Release();
-    sem_wait.P();
-    lock->Acquire();
+    ASSERT(m->IsHeldByCurrentThread());
+    x->Acquire();
+    waiters++;
+    x->Release();
+    m->Release();
+    s->P();
+    h->V();
+    m->Acquire();
 }
 
 void
 Condition::Signal()
 {
-    ASSERT(lock->IsHeldByCurrentThread); // preg si es necesario
-    Semaphore sem_wait = sem_list->Pop(); // chequear si puede quedar esperando a que haya al menos 1 en la lista
-    // deadlock detectado, if?
-    sem_wait.V();
+    x->Acquire();
+    if(waiters>0) {
+        waiters--;
+        s->V();
+        h->P();
+    }
+    x->Release();
 }
 
 void
 Condition::Broadcast()
 {
-    // implementar isEMpty para synchlist.
-    while()
+    x->Acquire();
+    for(int i=0; i < waiters; i++) s->V();
+    while (waiters>0) {
+        waiters--;
+        h->P();
+    }
+    x->Release();
 }

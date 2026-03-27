@@ -18,6 +18,7 @@
 #include "lock.hh"
 #include "system.hh"
 #include <string.h>
+#include <stdio.h>
 
 /// Dummy functions -- so we can compile our later assignments.
 
@@ -43,11 +44,11 @@ Lock::Acquire()
 {
     ASSERT(!IsHeldByCurrentThread());
     
-    DEBUG("s", "thread " + currentThread->GetName() + " is trying to acquire lock name: " + name);
+    DEBUG('s', "thread %s is trying to acquire lock name: %s\n", currentThread->GetName(), name);
 
     sem_lock->P();
 
-    DEBUG("s", "thread " + currentThread->GetName() + " acquire lock name: " + name);
+    DEBUG('s', "thread %s  acquire lock name: %s\n", currentThread->GetName(), name);
     current_locking_thread = currentThread->GetName();
 }
 
@@ -57,7 +58,8 @@ Lock::Release()
     ASSERT(IsHeldByCurrentThread());
     current_locking_thread = "";
     sem_lock->V();
-    DEBUG("s", "thread " + currentThread->GetName() + " release lock name: " + name);
+
+    DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
 }
 
 bool
