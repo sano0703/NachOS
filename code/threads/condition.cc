@@ -23,12 +23,15 @@
 
 Condition::Condition(const char *debugName, Lock *conditionLock)
 {
-    // TODO
+
+    name = debugName;
+    lock = conditionLock;
+    sem_list = new SynchList<Semaphore>();
 }
 
 Condition::~Condition()
 {
-    // TODO
+    delete sem_list;
 }
 
 const char *
@@ -40,17 +43,27 @@ Condition::GetName() const
 void
 Condition::Wait()
 {
-    // TODO
+    ASSERT(lock->IsHeldByCurrentThread);
+
+    Semaphore sem_wait = Semaphore("Semaphore Wait", 0);
+    sem_list->Append(sem_wait);
+    lock->Release();
+    sem_wait.P();
+    lock->Acquire();
 }
 
 void
 Condition::Signal()
 {
-    // TODO
+    ASSERT(lock->IsHeldByCurrentThread); // preg si es necesario
+    Semaphore sem_wait = sem_list->Pop(); // chequear si puede quedar esperando a que haya al menos 1 en la lista
+    // deadlock detectado, if?
+    sem_wait.V();
 }
 
 void
 Condition::Broadcast()
 {
-    // TODO
+    // implementar isEMpty para synchlist.
+    while()
 }

@@ -16,15 +16,21 @@
 
 
 #include "lock.hh"
-
+#include "system.hh"
+#include <string.h>
 
 /// Dummy functions -- so we can compile our later assignments.
 
 Lock::Lock(const char *debugName)
-{}
+{
+    name = debugName;
+    sem_lock = new Semaphore(debugName, 1);
+}
 
 Lock::~Lock()
-{}
+{
+    delete sem_lock;
+}
 
 const char *
 Lock::GetName() const
@@ -35,18 +41,27 @@ Lock::GetName() const
 void
 Lock::Acquire()
 {
-    // TODO
+    ASSERT(!IsHeldByCurrentThread());
+    
+    DEBUG("s", "thread " + currentThread->GetName() + " is trying to acquire lock name: " + name);
+
+    sem_lock->P();
+
+    DEBUG("s", "thread " + currentThread->GetName() + " acquire lock name: " + name);
+    current_locking_thread = currentThread->GetName();
 }
 
 void
 Lock::Release()
 {
-    // TODO
+    ASSERT(IsHeldByCurrentThread());
+    current_locking_thread = "";
+    sem_lock->V();
+    DEBUG("s", "thread " + currentThread->GetName() + " release lock name: " + name);
 }
 
 bool
 Lock::IsHeldByCurrentThread() const
 {
-    // TODO
-    return false;
+    return !strcmp(current_locking_thread, currentThread->GetName());
 }

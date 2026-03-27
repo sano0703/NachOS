@@ -17,6 +17,8 @@
 #ifndef NACHOS_THREADS_LOCK__HH
 #define NACHOS_THREADS_LOCK__HH
 
+#include "semaphore.hh"
+#include "lib/assert.hh"
 
 /// This class defines a “lock”.
 ///
@@ -58,6 +60,8 @@ private:
     const char *name;
 
     // Add other needed fields here.
+    Semaphore *sem_lock;
+    const char *current_locking_thread = "";
 };
 
 
