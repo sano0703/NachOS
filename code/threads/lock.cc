@@ -18,7 +18,6 @@
 #include "lock.hh"
 #include "system.hh"
 #include <string.h>
-#include <stdio.h>
 
 /// Dummy functions -- so we can compile our later assignments.
 
