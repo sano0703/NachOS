@@ -60,6 +60,7 @@ void producers(void *_name) {
         lock.Acquire();
 
         while (ultimo >= size-1) {
+            printf("Productor esperando (buffer lleno)\n");
             no_full.Wait();
         }
 
