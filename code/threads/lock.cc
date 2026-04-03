@@ -25,6 +25,7 @@ Lock::Lock(const char *debugName)
 {
     name = debugName;
     sem_lock = new Semaphore(debugName, 1);
+    current_locking_thread = nullptr;
 }
 
 Lock::~Lock()
@@ -48,14 +49,14 @@ Lock::Acquire()
     sem_lock->P();
 
     DEBUG('s', "thread %s  acquire lock name: %s\n", currentThread->GetName(), name);
-    current_locking_thread = currentThread->GetName();
+    current_locking_thread = currentThread;
 }
 
 void
 Lock::Release()
 {
     ASSERT(IsHeldByCurrentThread());
-    current_locking_thread = "";
+    current_locking_thread = nullptr;
     sem_lock->V();
 
     DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
@@ -64,5 +65,5 @@ Lock::Release()
 bool
 Lock::IsHeldByCurrentThread() const
 {
-    return !strcmp(current_locking_thread, currentThread->GetName());
+    return current_locking_thread == currentThread;
 }

@@ -61,7 +61,7 @@ private:
 
     // Add other needed fields here.
     Semaphore *sem_lock;
-    const char *current_locking_thread = "";
+    const Thread *current_locking_thread;
 };
 
 
