@@ -89,31 +89,22 @@ void
 ThreadTestSimple()
 {
 
+    Thread *threads[num_threads];
+
     for (int i = 0; i < num_threads; i++) {
         threadiDone[i] = false;
-        Thread *newThread = new Thread(threads_names[i]);
-        newThread->Fork(SimpleThread, NULL);
+        threads[i] = new Thread(threads_names[i], true);
+        threads[i]->Fork(SimpleThread, NULL);
     }
 
     //the "main" thread also executes the same function
     SimpleThread(NULL);
 
-   //Wait for all threads to finish if needed
-   bool all_threads_finish = false;
-    while (!all_threads_finish) {
+    for (int i = 0; i < num_threads; i++) {
 
-        all_threads_finish = true;
-
-        for (int i = 0; i < num_threads; i++) {
-            
-            if (!threadiDone[i]) {
-                all_threads_finish = false;
-                currentThread->Yield();
-                break; 
-            }
-
-        }
+        threads[i]->Join();
 
     }
+   
     printf("Test finished\n");
 }

@@ -94,7 +94,7 @@ ThreadTestProdCons()
 
     for (int i = 0; i < num_prod; i++) {
         prodiDone[i] = false;
-        Thread *newThread = new Thread(prod_names[i]);
+        Thread *newThread = new Thread(prod_names[i], false);
         newThread->Fork(producers, NULL);
     }
 
@@ -102,7 +102,7 @@ ThreadTestProdCons()
 
     for (int i = 0; i < num_cons; i++) {
         consiDone[i] = false;
-        Thread *newThread = new Thread(cons_names[i]);
+        Thread *newThread = new Thread(cons_names[i], false);
         newThread->Fork(consumers, NULL);
     }
 

@@ -21,6 +21,8 @@
 #include "switch.h"
 #include "system.hh"
 
+#include "semaphore.hh"
+
 #include <inttypes.h>
 #include <stdio.h>
 
@@ -40,14 +42,14 @@ IsThreadStatus(ThreadStatus s)
 /// `Thread::Fork`.
 ///
 /// * `threadName` is an arbitrary string, useful for debugging.
-Thread::Thread(const char *threadName, bool joinable)
+Thread::Thread(const char *threadName, bool _joinable)
 {
     name     = threadName;
     stackTop = nullptr;
     stack    = nullptr;
     status   = JUST_CREATED;
-    joinable = joinable;
-    if (joinable) sem_join = new Semaphore(0, "sem_join");
+    joinable = _joinable;
+    if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
 #endif
@@ -294,6 +296,8 @@ Thread::StackAllocate(VoidFunctionPtr func, void *arg)
 
 void Thread::Join() 
 {
+
+    ASSERT(joinable);
 
     sem_join->P();
 

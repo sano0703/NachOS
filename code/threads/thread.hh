@@ -41,6 +41,8 @@
 
 #include "lib/utility.hh"
 
+class Semaphore;
+
 #ifdef USER_PROGRAM
 #include "machine/machine.hh"
 #include "userprog/address_space.hh"
