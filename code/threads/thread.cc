@@ -40,12 +40,14 @@ IsThreadStatus(ThreadStatus s)
 /// `Thread::Fork`.
 ///
 /// * `threadName` is an arbitrary string, useful for debugging.
-Thread::Thread(const char *threadName)
+Thread::Thread(const char *threadName, bool joinable)
 {
     name     = threadName;
     stackTop = nullptr;
     stack    = nullptr;
     status   = JUST_CREATED;
+    joinable = joinable;
+    if (joinable) sem_join = new Semaphore(0, "sem_join");
 #ifdef USER_PROGRAM
     space    = nullptr;
 #endif
@@ -62,6 +64,8 @@ Thread::Thread(const char *threadName)
 Thread::~Thread()
 {
     DEBUG('t', "Deleting thread \"%s\"\n", name);
+
+    if (joinable) delete sem_join;
 
     ASSERT(this != currentThread);
     if (stack != nullptr) {
@@ -160,7 +164,10 @@ Thread::Finish()
 
     DEBUG('t', "Finishing thread \"%s\"\n", GetName());
 
-    threadToBeDestroyed = currentThread;
+    if (joinable) sem_join->V();
+
+    if (!joinable) threadToBeDestroyed = currentThread;
+    
     Sleep();  // Invokes `SWITCH`.
     // Not reached.
 }
@@ -283,6 +290,15 @@ Thread::StackAllocate(VoidFunctionPtr func, void *arg)
     machineState[InitialPCState]  = (uintptr_t) func;
     machineState[InitialArgState] = (uintptr_t) arg;
     machineState[WhenDonePCState] = (uintptr_t) ThreadFinish;
+}
+
+void Thread::Join() 
+{
+
+    sem_join->P();
+
+    delete this;
+
 }
 
 #ifdef USER_PROGRAM

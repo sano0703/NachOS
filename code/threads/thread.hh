@@ -97,7 +97,7 @@ private:
 public:
 
     /// Initialize a `Thread`.
-    Thread(const char *debugName);
+    Thread(const char *debugName, bool joinable);
 
     /// Deallocate a Thread.
     ///
@@ -128,6 +128,8 @@ public:
 
     void Print() const;
 
+    void Join();
+
 private:
     // Some of the private data for this class is listed above.
 
@@ -140,6 +142,10 @@ private:
     ThreadStatus status;
 
     const char *name;
+
+    bool joinable;
+
+    Semaphore *sem_join;
 
     /// Allocate a stack for thread.  Used internally by `Fork`.
     void StackAllocate(VoidFunctionPtr func, void *arg);
