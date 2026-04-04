@@ -16,8 +16,8 @@ Channel::Channel(const char *debugName)
 {
     sem_receivers = new Semaphore("sem_receivers", 0);
     sem_senders = new Semaphore("sem_senders", 0);
-    sending =  new Semaphore("sending", 1);
-    message =  new int[1];
+    sending = new Semaphore("sending", 1);
+    message = new int[1];
     name = debugName;
 }
 
@@ -26,7 +26,7 @@ Channel::~Channel()
     delete sem_receivers;
     delete sem_senders;
     delete sending;
-    delete message;
+    delete [] message;
 }
 
 const char *

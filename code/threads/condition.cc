@@ -16,6 +16,7 @@
 
 
 #include "condition.hh"
+#include "system.hh"
 
 
 /// Dummy functions -- so we can compile our later assignments.
@@ -49,8 +50,10 @@ Condition::Wait()
     semaphores_lock->Acquire();
     semaphores->Append(sem);
     semaphores_lock->Release();
+    DEBUG('s', "thread %s waiting for condition %s\n", currentThread->GetName(), name);
     lock->Release();
     sem->P();
+    DEBUG('s', "thread %s receive signal for condition %s\n", currentThread->GetName(), name);
     lock->Acquire();
     delete sem;
 }
@@ -62,6 +65,7 @@ Condition::Signal()
 	semaphores_lock->Acquire();
 	Semaphore *sem = semaphores->Pop();
 	semaphores_lock->Release();
+    DEBUG('s', "thread %s sending signal for condition %s\n", currentThread->GetName(), name);
 	if (sem == nullptr) return;
 	sem->V();
 }
@@ -72,6 +76,7 @@ Condition::Broadcast()
 	ASSERT(lock->IsHeldByCurrentThread());
 	Semaphore *sem;
 	semaphores_lock->Acquire();
+    DEBUG('s', "thread %s sending broadcast for condition %s\n", currentThread->GetName(), name);
 	while ((sem = semaphores->Pop()) != nullptr) {
 		sem->V();
 	}
