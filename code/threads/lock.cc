@@ -17,7 +17,6 @@
 
 #include "lock.hh"
 #include "system.hh"
-#include <string.h>
 
 /// Dummy functions -- so we can compile our later assignments.
 
@@ -48,7 +47,7 @@ Lock::Acquire()
 
     sem_lock->P();
 
-    DEBUG('s', "thread %s  acquire lock name: %s\n", currentThread->GetName(), name);
+    DEBUG('s', "thread %s acquire lock name: %s\n", currentThread->GetName(), name);
     current_locking_thread = currentThread;
 }
 

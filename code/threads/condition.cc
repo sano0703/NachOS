@@ -23,19 +23,16 @@
 
 Condition::Condition(const char *debugName, Lock *conditionLock)
 {
-    waiters = 0;
     name = debugName;
-    m = conditionLock;
-    s = new Semaphore("s", 0);
-    x = new Lock("x");
-    h = new Semaphore("h", 0);
+    lock = conditionLock;
+    semaphores = new List<Semaphore*>();
+    semaphores_lock = new Lock("semaphores_lock");
 }
 
 Condition::~Condition()
 {
-    delete s;
-    delete x;
-    delete h;
+    delete semaphores;
+    delete semaphores_lock;
 }
 
 const char *
@@ -47,36 +44,37 @@ Condition::GetName() const
 void
 Condition::Wait()
 {
-    ASSERT(m->IsHeldByCurrentThread());
-    x->Acquire();
-    waiters++;
-    x->Release();
-    m->Release();
-    s->P();
-    h->V();
-    m->Acquire();
+    ASSERT(lock->IsHeldByCurrentThread());
+    Semaphore *sem = new Semaphore("", 0);
+    semaphores_lock->Acquire();
+    semaphores->Append(sem);
+    semaphores_lock->Release();
+    lock->Release();
+    sem->P();
+    lock->Acquire();
+    delete sem;
 }
 
 void
 Condition::Signal()
 {
-    x->Acquire();
-    if(waiters>0) {
-        waiters--;
-        s->V();
-        h->P();
-    }
-    x->Release();
+	ASSERT(lock->IsHeldByCurrentThread());
+	semaphores_lock->Acquire();
+	Semaphore *sem = semaphores->Pop();
+	semaphores_lock->Release();
+	if (sem == nullptr) return;
+	sem->V();
 }
 
 void
 Condition::Broadcast()
 {
-    x->Acquire();
-    for(int i=0; i < waiters; i++) s->V();
-    while (waiters>0) {
-        waiters--;
-        h->P();
-    }
-    x->Release();
+	ASSERT(lock->IsHeldByCurrentThread());
+	Semaphore *sem;
+	semaphores_lock->Acquire();
+	while ((sem = semaphores->Pop()) != nullptr) {
+		sem->V();
+	}
+	semaphores_lock->Release();
+
 }

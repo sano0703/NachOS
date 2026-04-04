@@ -19,6 +19,7 @@
 
 
 #include "lock.hh"
+#include "lib/list.hh"
 
 
 /// This class defines a “condition variable”.
@@ -77,12 +78,9 @@ private:
     const char *name;
 
     // Other needed fields are to be added here.
-    Semaphore *s;
-    Lock *x;
-    Lock *m;
-    int waiters;
-    Semaphore *h;
-    
+    Lock *lock;
+    List<Semaphore*> *semaphores;
+    Lock *semaphores_lock;
 };
 
 

@@ -8,7 +8,6 @@
 #include "thread_test_prod_cons.hh"
 #include "system.hh"
 #include "condition.hh"
-#include "lock.hh"
 #include <stdio.h>
 #include <string.h>
 
