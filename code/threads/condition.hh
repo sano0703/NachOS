@@ -80,7 +80,6 @@ private:
     // Other needed fields are to be added here.
     Lock *lock;
     List<Semaphore*> *semaphores;
-    Lock *semaphores_lock;
 };
 
 

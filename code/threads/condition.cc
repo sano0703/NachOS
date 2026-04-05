@@ -27,14 +27,12 @@ Condition::Condition(const char *debugName, Lock *conditionLock)
     name = debugName;
     lock = conditionLock;
     semaphores = new List<Semaphore*>();
-    semaphores_lock = new Lock("semaphores_lock");
 }
 
 Condition::~Condition()
 {
     ASSERT(semaphores->IsEmpty());
     delete semaphores;
-    delete semaphores_lock;
 }
 
 const char *
@@ -48,9 +46,7 @@ Condition::Wait()
 {
     ASSERT(lock->IsHeldByCurrentThread());
     Semaphore *sem = new Semaphore("", 0);
-    semaphores_lock->Acquire();
     semaphores->Append(sem);
-    semaphores_lock->Release();
     DEBUG('s', "thread %s waiting for condition %s\n", currentThread->GetName(), name);
     lock->Release();
     sem->P();
@@ -63,9 +59,7 @@ void
 Condition::Signal()
 {
 	ASSERT(lock->IsHeldByCurrentThread());
-	semaphores_lock->Acquire();
 	Semaphore *sem = semaphores->Pop();
-	semaphores_lock->Release();
     DEBUG('s', "thread %s sending signal for condition %s\n", currentThread->GetName(), name);
 	if (sem == nullptr) return;
 	sem->V();
@@ -76,11 +70,8 @@ Condition::Broadcast()
 {
 	ASSERT(lock->IsHeldByCurrentThread());
 	Semaphore *sem;
-	semaphores_lock->Acquire();
     DEBUG('s', "thread %s sending broadcast for condition %s\n", currentThread->GetName(), name);
 	while ((sem = semaphores->Pop()) != nullptr) {
 		sem->V();
 	}
-	semaphores_lock->Release();
-
 }
