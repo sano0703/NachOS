@@ -57,6 +57,7 @@ private:
     Semaphore *sem_senders;
     Semaphore *sem_receivers;
     Semaphore *sending;
+    Semaphore *ack;
 };
 
 

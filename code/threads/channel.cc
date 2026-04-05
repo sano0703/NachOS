@@ -17,6 +17,7 @@ Channel::Channel(const char *debugName)
     sem_receivers = new Semaphore("sem_receivers", 0);
     sem_senders = new Semaphore("sem_senders", 0);
     sending = new Semaphore("sending", 1);
+    ack = nullptr;
     message = new int[1];
     name = debugName;
 }
@@ -40,7 +41,11 @@ Channel::Send(int _message){
     sem_senders->P();
     sending->P();
     *message = _message;
+    Semaphore *temp_ack = new Semaphore("", 0);
+    ack = temp_ack;
     sem_receivers->V();
+    temp_ack->P();
+    delete temp_ack;
 }
 
 void
@@ -48,5 +53,8 @@ Channel::Receive(int *_message){
     sem_senders->V();
     sem_receivers->P();
     *_message = *message;
+    ASSERT(ack != nullptr);
+    ack->V();
+    ack = nullptr;
     sending->V();
 }
