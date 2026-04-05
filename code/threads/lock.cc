@@ -29,6 +29,7 @@ Lock::Lock(const char *debugName)
 
 Lock::~Lock()
 {
+    ASSERT(current_locking_thread == nullptr);
     delete sem_lock;
 }
 

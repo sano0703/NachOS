@@ -299,6 +299,8 @@ void Thread::Join()
 
     ASSERT(joinable);
 
+    ASSERT(currentThread != this);
+
     sem_join->P();
 
     delete this;

@@ -32,6 +32,7 @@ Condition::Condition(const char *debugName, Lock *conditionLock)
 
 Condition::~Condition()
 {
+    ASSERT(semaphores->IsEmpty());
     delete semaphores;
     delete semaphores_lock;
 }
