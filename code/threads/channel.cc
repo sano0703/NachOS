@@ -10,7 +10,6 @@
 #include "system.hh"
 #include <string.h>
 
-/// Dummy functions -- so we can compile our later assignments.
 
 Channel::Channel(const char *debugName)
 {

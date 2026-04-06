@@ -45,6 +45,7 @@ THREAD_HDR = threads/channel.hh               \
              threads/system.hh                \
              threads/thread.hh                \
              threads/thread_test.hh           \
+             threads/thread_test_channel.hh   \
              threads/thread_test_garden.hh    \
              threads/thread_test_prod_cons.hh \
              threads/thread_test_simple.hh    \
@@ -68,6 +69,7 @@ THREAD_SRC = threads/main.cc                  \
              threads/switch.S                 \
              threads/thread.cc                \
              threads/thread_test.cc           \
+             threads/thread_test_channel.cc   \
              threads/thread_test_garden.cc    \
              threads/thread_test_prod_cons.cc \
              threads/thread_test_simple.cc    \
