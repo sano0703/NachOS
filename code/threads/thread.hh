@@ -41,6 +41,13 @@
 
 #include "lib/utility.hh"
 
+
+/// Dependencia circular. Lo que sucede aqui es que semaphore.hh necesita saber que es un Thread para crear la lista, 
+/// y thread.hh necesita saber que es un Semaphore para guardar un puntero a sem_join. 
+/// Al agregar un #include "thread.hh" dentro de semaphore.hh, y viceversa, se crea un bucle infinito. 
+/// La solucion a esto es agregar una linea 'class Semaphore' en thread.hh. Al declarar esta variable, 
+/// se le informa al compilador de que mas adelante se especificara en detalle dicha clase.
+/// https://stackoverflow.com/questions/16802485/forward-declaration-circular-dependency
 class Semaphore;
 
 #ifdef USER_PROGRAM
