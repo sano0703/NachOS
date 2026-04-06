@@ -13,10 +13,7 @@
 
 const int num_prod = 1;
 const int num_cons = 1;
-const char *prod_names[num_prod] = { "prod_1" };
-const char *cons_names[num_cons] = { "cons_1" };
-bool prodiDone[num_prod];
-bool consiDone[num_cons];
+const int num_threads = num_cons + num_prod;
 int total_items = 1000;
 Lock lock = Lock("thread_test_prod_cons_lock");
 Condition no_full = Condition("cond_no_full", &lock);
@@ -31,25 +28,14 @@ void consumers(void *_name) {
 		lock.Acquire();
         while (ultimo < 0)
         {
-            printf("Consumidor esperando (buffer vacio)\n");
+            printf("%s esperando (buffer vacio)\n", currentThread->GetName());
             no_empty.Wait();
         }
-        printf("Consumidor consume: %d en %d\n", buffer[ultimo] , ultimo);
+        printf("%s consume: %d en %d\n", currentThread->GetName(), buffer[ultimo] , ultimo);
         ultimo--;
         no_full.Signal();
         lock.Release();
 	}
-
-    for (int i = 0; i < num_cons; i++) {
-
-        char thread_name[1024];
-        sprintf(thread_name, "cons_%d", i+1);
-
-        if (strcmp(currentThread->GetName(),thread_name) == 0) {
-            consiDone[i] = true;
-        }
-
-    }
 }
 
 void producers(void *_name) {
@@ -59,77 +45,46 @@ void producers(void *_name) {
         lock.Acquire();
 
         while (ultimo >= size-1) {
-            printf("Productor esperando (buffer lleno)\n");
+            printf("%s esperando (buffer lleno)\n", currentThread->GetName());
             no_full.Wait();
         }
 
         buffer[ultimo+1] = i;
         ultimo++;
 
-        printf("Productor: produje %d\n", i);
+        printf("%s: produje %d\n", currentThread->GetName(), i);
 
         no_empty.Signal();
 
         lock.Release();
 
     }
-
-    for (int i = 0; i < num_prod; i++) {
-
-        char thread_name[1024];
-        sprintf(thread_name, "prod_%d", i+1);
-
-        if (strcmp(currentThread->GetName(),thread_name) == 0) {
-            prodiDone[i] = true;
-        }
-
-    }
-
 }
 
 void
 ThreadTestProdCons()
 {
+    char prod_names[num_prod][20];
+    char cons_names[num_cons][20]; 
+    Thread *threads[num_threads];
+    int j=0;
 
-    for (int i = 0; i < num_prod; i++) {
-        prodiDone[i] = false;
-        Thread *newThread = new Thread(prod_names[i], false);
-        newThread->Fork(producers, NULL);
+    for (int i = 0; i < num_prod; i++, j++) {
+        sprintf(prod_names[i], "Producer %d", i);
+        threads[j] = new Thread(prod_names[i], true);
+        threads[j]->Fork(producers, NULL);
     }
 
     //the "main" thread also executes the same function
 
-    for (int i = 0; i < num_cons; i++) {
-        consiDone[i] = false;
-        Thread *newThread = new Thread(cons_names[i], false);
-        newThread->Fork(consumers, NULL);
+    for (int i = 0; i < num_cons; i++, j++) {
+        sprintf(cons_names[i], "Consumer %d", i);
+        threads[j] = new Thread(cons_names[i], true);
+        threads[j]->Fork(consumers, NULL);
     }
 
-    bool all_threads_finish = false;
-    while (!all_threads_finish) {
-
-        all_threads_finish = true;
-
-        for (int i = 0; i < num_prod; i++) {
-
-            if (!prodiDone[i]) {
-                all_threads_finish = false;
-                currentThread->Yield();
-                break; 
-            }
-
-        }
-
-        for (int i = 0; i < num_cons; i++) {
-
-            if (!consiDone[i]) {
-                all_threads_finish = false;
-                currentThread->Yield();
-                break; 
-            }
-
-        }
-
+    for (int i = 0; i < num_threads; i++){
+        threads[i]->Join();
     }
     printf("Test finished\n");
 
