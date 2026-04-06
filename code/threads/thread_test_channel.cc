@@ -9,7 +9,6 @@
 #include "system.hh"
 #include <stdlib.h>
 #include <time.h>
-#include "lock.hh"
 
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +19,6 @@ const int num_receivers = 4;
 const int num_senders = 4;
 const int num_threads = num_receivers + num_senders;
 Channel *Canal;
-Lock *printfLock;
 
 
 void Enviar(void *_name) 
@@ -53,7 +51,6 @@ ThreadTestChannel()
 {
     srand(time(NULL));
     Canal = new Channel("TestChannel");
-    printfLock = new Lock("Console Lock");
 
     
     char receivers_names[num_receivers][20];
