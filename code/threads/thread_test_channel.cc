@@ -8,7 +8,7 @@
 #include "system.hh"
 #include <stdlib.h>
 #include <time.h>
-
+#include "lock.hh"
 #include <stdio.h>
 #include <string.h>
 #include "channel.hh"
@@ -17,28 +17,36 @@ const int num_receivers = 4;
 const int num_senders = 4;
 const int num_threads = num_receivers + num_senders;
 Channel *Canal;
-
+Lock *printfLock;
 
 void Enviar(void *_name) 
 {
     int message = (rand() % 100) + 1;
     
+    printfLock->Acquire();
     printf("%s: Ready to send message: [%d] (Waiting for receiver...)\n", currentThread->GetName(), message);
-    
+    printfLock->Release();
+
     Canal->Send(message);
     
+    printfLock->Acquire();
     printf("%s: message: [%d] sent and confirmed (ACK received).\n", currentThread->GetName(), message);
+    printfLock->Release();
 }
 
 void Recibir(void *_name) 
 {
     int message_received;
     
+    printfLock->Acquire();
     printf("%s: Blocked waiting for message...\n", currentThread->GetName());
+    printfLock->Release();
     
     Canal->Receive(&message_received);
     
+    printfLock->Acquire();
     printf("%s: message: [%d] succesfully obtained .\n", currentThread->GetName(), message_received);
+    printfLock->Release();
 }
 
 
@@ -49,6 +57,7 @@ ThreadTestChannel()
 {
     srand(time(NULL));
     Canal = new Channel("TestChannel");
+    printfLock = new Lock("Console Lock");
 
     
     char receivers_names[num_receivers][20];
@@ -75,6 +84,7 @@ ThreadTestChannel()
     }
 
     delete Canal;
+    delete printfLock;
    
     printf("Test finished\n");
 }
