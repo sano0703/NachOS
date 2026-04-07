@@ -5,14 +5,12 @@
 /// limitation of liability and disclaimer of warranty provisions.
 
 
-#include "thread_test_simple.hh"
 #include "system.hh"
 #include <stdlib.h>
 #include <time.h>
 
 #include <stdio.h>
 #include <string.h>
-#include "lib/utility.hh"
 #include "channel.hh"
 
 const int num_receivers = 4;
