@@ -26,14 +26,18 @@
 
 /// Initialize the list of ready but not running threads to empty.
 Scheduler::Scheduler()
-{
-    readyList = new List<Thread *>;
+{   
+    for(int i=0; i<NUMBER_OF_PRIORITY_QUEUES; i++){
+        multilevelQueue[i] = new List<Thread *>;
+    }
 }
 
 /// De-allocate the list of ready threads.
 Scheduler::~Scheduler()
 {
-    delete readyList;
+    for(int i=0; i<NUMBER_OF_PRIORITY_QUEUES; i++){
+        delete multilevelQueue[i];
+    }
 }
 
 /// Mark a thread as ready, but not running.
@@ -48,7 +52,7 @@ Scheduler::ReadyToRun(Thread *thread)
     DEBUG('t', "Putting thread %s on ready list\n", thread->GetName());
 
     thread->SetStatus(READY);
-    readyList->Append(thread);
+    multilevelQueue[currentThread->GetPriority()]->Append(thread);
 }
 
 /// Return the next thread to be scheduled onto the CPU.
@@ -59,7 +63,10 @@ Scheduler::ReadyToRun(Thread *thread)
 Thread *
 Scheduler::FindNextToRun()
 {
-    return readyList->Pop();
+    int i=0;
+    Thread* nextThread = NULL;
+    while (!(nextThread = multilevelQueue[i]->Pop()) && i<NUMBER_OF_PRIORITY_QUEUES) i++;
+    return nextThread;
 }
 
 /// Dispatch the CPU to `nextThread`.
@@ -138,6 +145,8 @@ ThreadPrint(Thread *t)
 void
 Scheduler::Print()
 {
-    printf("Ready list contents:\n");
-    readyList->Apply(ThreadPrint);
+    printf("Ready Multilevel Queue contents:\n");
+    for(int i=0; i<NUMBER_OF_PRIORITY_QUEUES; i++){
+        multilevelQueue[i]->Apply(ThreadPrint);
+    }
 }

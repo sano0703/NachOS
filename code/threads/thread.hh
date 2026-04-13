@@ -106,7 +106,7 @@ private:
 public:
 
     /// Initialize a `Thread`.
-    Thread(const char *debugName, bool joinable);
+    Thread(const char *debugName, bool joinable, int priority = 4);
 
     /// Deallocate a Thread.
     ///
@@ -139,6 +139,8 @@ public:
 
     void Join();
 
+    int GetPriority() const;
+
 private:
     // Some of the private data for this class is listed above.
 
@@ -151,6 +153,8 @@ private:
     ThreadStatus status;
 
     const char *name;
+    
+    int priority;
 
     bool joinable;
 

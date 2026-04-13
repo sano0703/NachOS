@@ -42,13 +42,14 @@ IsThreadStatus(ThreadStatus s)
 /// `Thread::Fork`.
 ///
 /// * `threadName` is an arbitrary string, useful for debugging.
-Thread::Thread(const char *threadName, bool _joinable)
+Thread::Thread(const char *threadName, bool _joinable, int _priority)
 {
     name     = threadName;
     stackTop = nullptr;
     stack    = nullptr;
     status   = JUST_CREATED;
     joinable = _joinable;
+    priority = _priority;
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
@@ -139,6 +140,12 @@ const char *
 Thread::GetName() const
 {
     return name;
+}
+
+int
+Thread::GetPriority() const
+{
+    return priority;
 }
 
 void
