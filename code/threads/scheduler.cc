@@ -27,7 +27,7 @@
 /// Initialize the list of ready but not running threads to empty.
 Scheduler::Scheduler()
 {   
-    for(int i=0; i<NUMBER_OF_PRIORITY_QUEUES; i++){
+    for (int i = 0; i < NUMBER_OF_PRIORITY_QUEUES; i++){
         multilevelQueue[i] = new List<Thread *>;
     }
 }
@@ -35,7 +35,7 @@ Scheduler::Scheduler()
 /// De-allocate the list of ready threads.
 Scheduler::~Scheduler()
 {
-    for(int i=0; i<NUMBER_OF_PRIORITY_QUEUES; i++){
+    for (int i = 0; i < NUMBER_OF_PRIORITY_QUEUES; i++){
         delete multilevelQueue[i];
     }
 }
@@ -63,9 +63,9 @@ Scheduler::ReadyToRun(Thread *thread)
 Thread *
 Scheduler::FindNextToRun()
 {
-    int i=0;
-    Thread* nextThread = NULL;
-    while (i<NUMBER_OF_PRIORITY_QUEUES && !(nextThread = multilevelQueue[i]->Pop())) i++;
+    int i = 0;
+    Thread* nextThread = nullptr;
+    while (i < NUMBER_OF_PRIORITY_QUEUES && !(nextThread = multilevelQueue[i]->Pop())) i++;
     return nextThread;
 }
 
