@@ -52,7 +52,7 @@ Scheduler::ReadyToRun(Thread *thread)
     DEBUG('t', "Putting thread %s on ready list\n", thread->GetName());
 
     thread->SetStatus(READY);
-    multilevelQueue[currentThread->GetPriority()]->Append(thread);
+    multilevelQueue[thread->GetPriority()]->Append(thread);
 }
 
 /// Return the next thread to be scheduled onto the CPU.
@@ -65,7 +65,7 @@ Scheduler::FindNextToRun()
 {
     int i=0;
     Thread* nextThread = NULL;
-    while (!(nextThread = multilevelQueue[i]->Pop()) && i<NUMBER_OF_PRIORITY_QUEUES) i++;
+    while (i<NUMBER_OF_PRIORITY_QUEUES && !(nextThread = multilevelQueue[i]->Pop())) i++;
     return nextThread;
 }
 
