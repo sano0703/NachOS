@@ -18,6 +18,13 @@
 #include "lock.hh"
 #include "system.hh"
 
+// La solucion a la inversion de prioridades se debe solucionar aqui y no en semaforos. 
+// Esto se debe a que los semaforos no solo estan asociados a la proteccion de recursos 
+// compartidos. Podemos implementar barreras o canales con semaforos y en
+// estos casos no hace falta llevar a cabo una herencia de prioridades a un thread que se
+// bloquea en uno de estos, ya que no se produce una inversion de prioridades, pues no se 
+// esta bloqueando un recurso compartido.
+
 /// Dummy functions -- so we can compile our later assignments.
 
 Lock::Lock(const char *debugName)
