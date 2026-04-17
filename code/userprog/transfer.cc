@@ -15,8 +15,10 @@ void ReadBufferFromUser(int userAddress, char *outBuffer,
     ASSERT(outBuffer != nullptr);
     ASSERT(byteCount != 0);
 
-    for (int i = 0; i < byteCount; i++) {
-        ASSERT(machine->ReadMem(userAddress++, 1, (int*)outBuffer++));
+    for (unsigned i = 0; i < byteCount; i++) {
+        int temp;
+        ASSERT(machine->ReadMem(userAddress++, 1, &temp));
+        *outBuffer++ = (unsigned char) temp;
     }
 }
 
