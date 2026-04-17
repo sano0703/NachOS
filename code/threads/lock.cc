@@ -44,6 +44,8 @@ Lock::Acquire()
 {
     ASSERT(!IsHeldByCurrentThread());
     DEBUG('s', "thread %s is trying to acquire lock name: %s\n", currentThread->GetName(), name);
+    currentThread->SetTempPriority(currentThread->GetPriority());
+    currentThread->SetPriority(0);
     sem_lock->P();
     DEBUG('s', "thread %s acquire lock name: %s\n", currentThread->GetName(), name);
     current_locking_thread = currentThread;
@@ -56,6 +58,7 @@ Lock::Release()
     current_locking_thread = nullptr;
     DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
     sem_lock->V();
+    currentThread->SetPriority(currentThread->GetTempPriority());
 }
 
 bool

@@ -141,6 +141,12 @@ public:
 
     int GetPriority() const;
 
+    void SetPriority(int new_priority);
+    
+    int GetTempPriority() const;
+
+    void SetTempPriority(int new_priority);
+
 private:
     // Some of the private data for this class is listed above.
 
@@ -155,6 +161,8 @@ private:
     const char *name;
     
     int priority;
+
+    int temp_priority;
 
     bool joinable;
 

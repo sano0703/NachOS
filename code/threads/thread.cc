@@ -50,6 +50,7 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     status   = JUST_CREATED;
     joinable = _joinable;
     priority = _priority;
+    temp_priority = _priority;
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
@@ -146,6 +147,24 @@ int
 Thread::GetPriority() const
 {
     return priority;
+}
+
+void
+Thread::SetPriority(int new_priority)
+{
+    priority = new_priority;
+}
+
+int
+Thread::GetTempPriority() const
+{
+    return temp_priority;
+}
+
+void
+Thread::SetTempPriority(int new_priority)
+{
+    temp_priority = new_priority;
 }
 
 void
