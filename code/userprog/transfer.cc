@@ -11,7 +11,13 @@
 void ReadBufferFromUser(int userAddress, char *outBuffer,
                         unsigned byteCount)
 {
-    // TODO: implement.
+    ASSERT(userAddress != 0);
+    ASSERT(outBuffer != nullptr);
+    ASSERT(byteCount != 0);
+
+    for (int i = 0; i < byteCount; i++) {
+        ASSERT(machine->ReadMem(userAddress++, 1, (int*)outBuffer++));
+    }
 }
 
 bool ReadStringFromUser(int userAddress, char *outString,
