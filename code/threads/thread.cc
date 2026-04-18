@@ -22,6 +22,7 @@
 #include "system.hh"
 
 #include "semaphore.hh"
+#include "lock.hh"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -50,7 +51,8 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     status   = JUST_CREATED;
     joinable = _joinable;
     priority = _priority;
-    temp_priority = _priority;
+    original_priority = _priority;
+    lock_to_try_to_take = nullptr;
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
@@ -137,6 +139,12 @@ Thread::SetStatus(ThreadStatus st)
     status = st;
 }
 
+ThreadStatus
+Thread::GetStatus() const
+{
+    return status;
+}
+
 const char *
 Thread::GetName() const
 {
@@ -156,15 +164,9 @@ Thread::SetPriority(int new_priority)
 }
 
 int
-Thread::GetTempPriority() const
+Thread::GetOriginalPriority() const
 {
-    return temp_priority;
-}
-
-void
-Thread::SetTempPriority(int new_priority)
-{
-    temp_priority = new_priority;
+    return original_priority;
 }
 
 void
@@ -254,6 +256,11 @@ Thread::Sleep()
     ASSERT(interrupt->GetLevel() == INT_OFF);
 
     DEBUG('t', "Sleeping thread \"%s\"\n", GetName());
+
+    if (lock_to_try_to_take && !lock_to_try_to_take->IsHeldByCurrentThread() && lock_to_try_to_take->current_locking_thread && lock_to_try_to_take->current_locking_thread->GetPriority() < this->GetPriority()) {
+        if (lock_to_try_to_take->current_locking_thread->GetStatus() == READY) scheduler->changeQueueLevelOfThread(lock_to_try_to_take->current_locking_thread, this->GetPriority());
+        if (lock_to_try_to_take->current_locking_thread->GetStatus() == BLOCKED) lock_to_try_to_take->current_locking_thread->SetPriority(this->GetPriority());
+    }
 
     Thread *nextThread;
     status = BLOCKED;

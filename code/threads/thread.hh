@@ -49,6 +49,7 @@
 /// no hace falta importar semaphore.hh para definir el puntero a Semaphore sem_join.
 /// https://stackoverflow.com/questions/16802485/forward-declaration-circular-dependency
 class Semaphore;
+class Lock;
 
 #ifdef USER_PROGRAM
 #include "machine/machine.hh"
@@ -133,6 +134,8 @@ public:
 
     void SetStatus(ThreadStatus st);
 
+    ThreadStatus GetStatus() const;
+
     const char *GetName() const;
 
     void Print() const;
@@ -143,9 +146,7 @@ public:
 
     void SetPriority(int new_priority);
     
-    int GetTempPriority() const;
-
-    void SetTempPriority(int new_priority);
+    int GetOriginalPriority() const;
 
 private:
     // Some of the private data for this class is listed above.
@@ -162,7 +163,9 @@ private:
     
     int priority;
 
-    int temp_priority;
+    int original_priority;
+
+    Lock *lock_to_try_to_take;
 
     bool joinable;
 
