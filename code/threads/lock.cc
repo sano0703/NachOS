@@ -51,7 +51,9 @@ Lock::Acquire()
 {
     ASSERT(!IsHeldByCurrentThread());
     DEBUG('s', "thread %s is trying to acquire lock name: %s\n", currentThread->GetName(), name);
+    currentThread->SetLock_To_Try_To_Take(this);
     sem_lock->P();
+    currentThread->SetLock_To_Try_To_Take(nullptr);
     DEBUG('s', "thread %s acquire lock name: %s\n", currentThread->GetName(), name);
     current_locking_thread = currentThread;
 }

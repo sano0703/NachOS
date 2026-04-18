@@ -340,6 +340,16 @@ void Thread::Join()
 
 }
 
+Lock *
+Thread::GetLock_To_Try_To_Take() const {
+    return lock_to_try_to_take;
+}
+
+void
+Thread::SetLock_To_Try_To_Take(Lock *lock) {
+    lock_to_try_to_take = lock;
+}
+
 #ifdef USER_PROGRAM
 #include "machine/machine.hh"
 

@@ -148,6 +148,10 @@ public:
     
     int GetOriginalPriority() const;
 
+    Lock *GetLock_To_Try_To_Take() const;
+
+    void SetLock_To_Try_To_Take(Lock *lock);
+
 private:
     // Some of the private data for this class is listed above.
 
