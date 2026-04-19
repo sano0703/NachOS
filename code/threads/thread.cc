@@ -50,7 +50,8 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     status   = JUST_CREATED;
     joinable = _joinable;
     priority = _priority;
-    temp_priority = _priority;
+    original_priority = _priority;
+    number_of_acquired_locks = 0;
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
@@ -156,15 +157,19 @@ Thread::SetPriority(int new_priority)
 }
 
 int
-Thread::GetTempPriority() const
+Thread::GetOriginalPriority() const
 {
-    return temp_priority;
+    return original_priority;
+}
+
+int
+Thread::GetNumberOfAcquiredLocks() const {
+    return number_of_acquired_locks;
 }
 
 void
-Thread::SetTempPriority(int new_priority)
-{
-    temp_priority = new_priority;
+Thread::SetNumberOfAcquiredLocks(int n) {
+    number_of_acquired_locks = n;
 }
 
 void

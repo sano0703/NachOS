@@ -143,9 +143,11 @@ public:
 
     void SetPriority(int new_priority);
     
-    int GetTempPriority() const;
+    int GetOriginalPriority() const;
 
-    void SetTempPriority(int new_priority);
+    int GetNumberOfAcquiredLocks() const;
+
+    void SetNumberOfAcquiredLocks(int n);
 
 private:
     // Some of the private data for this class is listed above.
@@ -162,7 +164,9 @@ private:
     
     int priority;
 
-    int temp_priority;
+    int original_priority;
+
+    int number_of_acquired_locks;
 
     bool joinable;
 
