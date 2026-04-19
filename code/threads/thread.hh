@@ -40,6 +40,7 @@
 
 
 #include "lib/utility.hh"
+#include "lib/list.hh"
 
 
 /// Dependencia circular. Lo que sucede aqui es que semaphore.hh necesita saber que es un Thread para definir la lista
@@ -152,6 +153,10 @@ public:
 
     void SetLock_To_Try_To_Take(Lock *lock);
 
+    Semaphore *GetBlockeds_Threads_With_Highest_Priority_Sem() const;
+
+    List <Thread*> *GetBlockeds_Threads_With_Highest_Priority() const;
+
 private:
     // Some of the private data for this class is listed above.
 
@@ -170,6 +175,10 @@ private:
     int original_priority;
 
     Lock *lock_to_try_to_take;
+
+    List <Thread*> *blockeds_threads_with_highest_priority;
+
+    Semaphore *blockeds_threads_with_highest_priority_sem;
 
     bool joinable;
 

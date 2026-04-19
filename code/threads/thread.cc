@@ -53,6 +53,8 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     priority = _priority;
     original_priority = _priority;
     lock_to_try_to_take = nullptr;
+    blockeds_threads_with_highest_priority = new List<Thread*>();
+    blockeds_threads_with_highest_priority_sem = new Semaphore("", 1);
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
@@ -72,6 +74,8 @@ Thread::~Thread()
     DEBUG('t', "Deleting thread \"%s\"\n", name);
 
     if (joinable) delete sem_join;
+    delete blockeds_threads_with_highest_priority;
+    delete blockeds_threads_with_highest_priority_sem;
 
     ASSERT(this != currentThread);
     if (stack != nullptr) {
@@ -258,8 +262,12 @@ Thread::Sleep()
     DEBUG('t', "Sleeping thread \"%s\"\n", GetName());
 
     if (lock_to_try_to_take && !lock_to_try_to_take->IsHeldByCurrentThread() && lock_to_try_to_take->current_locking_thread && lock_to_try_to_take->current_locking_thread->GetPriority() < this->GetPriority()) {
+        printf("hpñaa %s\n\n", GetName());
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == READY) scheduler->changeQueueLevelOfThread(lock_to_try_to_take->current_locking_thread, this->GetPriority());
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == BLOCKED) lock_to_try_to_take->current_locking_thread->SetPriority(this->GetPriority());
+        lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority_sem->P(); // Verificar si esto se puede hacer
+        lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority->SortedInsert(currentThread, currentThread->GetPriority());
+        lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority_sem->V();
     }
 
     Thread *nextThread;
@@ -348,6 +356,16 @@ Thread::GetLock_To_Try_To_Take() const {
 void
 Thread::SetLock_To_Try_To_Take(Lock *lock) {
     lock_to_try_to_take = lock;
+}
+
+Semaphore *
+Thread::GetBlockeds_Threads_With_Highest_Priority_Sem() const {
+    return blockeds_threads_with_highest_priority_sem;
+}
+
+List <Thread*> *
+Thread::GetBlockeds_Threads_With_Highest_Priority() const {
+    return blockeds_threads_with_highest_priority;
 }
 
 #ifdef USER_PROGRAM
