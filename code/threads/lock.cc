@@ -65,7 +65,6 @@ Lock::Release()
     ASSERT(IsHeldByCurrentThread());
     current_locking_thread = nullptr;
     DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
-    bool release_lock = true;
     currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->P();
     int priority_to_restore = currentThread->GetOriginalPriority();
 
@@ -92,7 +91,7 @@ Lock::Release()
 
     // Restauro los threads que no estaban bloqueados en este thread;
     
-    if (release_lock) currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->V();
+    currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->V();
     sem_lock->V();
     currentThread->SetPriority(priority_to_restore);
 }
