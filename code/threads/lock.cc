@@ -66,13 +66,14 @@ Lock::Release()
     current_locking_thread = nullptr;
     DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
     currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->P();
-    int priority_to_restore = currentThread->GetOriginalPriority();
+    int priority_to_restore = currentThread->GetOriginalPriority(); // si no hay mas threads bloqueados en otros locks, restauro la prioridad original
 
     while (true) {
         Thread *blocked_thread = currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr);
         if (!blocked_thread) break;
         if (blocked_thread->GetLock_To_Try_To_Take() != this) {
             priority_to_restore = blocked_thread->GetPriority(); // original no? porque este thread puede estar tomando otro lock tmb (le pueden cambiar su prioridad, ver que pasa)
+            currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(blocked_thread, blocked_thread->GetPriority()); // devuelvo el thread a la lista (no es de este lock)
             break;
         }
     }
@@ -85,7 +86,7 @@ Lock::Release()
         if (thread_poped->GetLock_To_Try_To_Take() != this) threads_to_preserve.push_back(thread_poped);
     }
 
-    // Restauro los threads que no estaban bloqueados en este thread
+    // Restauro los threads que no estaban bloqueados en este lock
 
     for (int i = 0; i < threads_to_preserve.size(); i++) {
         currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(threads_to_preserve.at(i), threads_to_preserve.at(i)->GetPriority());
