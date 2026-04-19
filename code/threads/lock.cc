@@ -85,11 +85,11 @@ Lock::Release()
         if (thread_poped->GetLock_To_Try_To_Take() != this) threads_to_preserve.push_back(thread_poped);
     }
 
+    // Restauro los threads que no estaban bloqueados en este thread
+
     for (int i = 0; i < threads_to_preserve.size(); i++) {
         currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(threads_to_preserve.at(i), threads_to_preserve.at(i)->GetPriority());
     }
-
-    // Restauro los threads que no estaban bloqueados en este thread;
     
     currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->V();
     sem_lock->V();
