@@ -262,7 +262,6 @@ Thread::Sleep()
     DEBUG('t', "Sleeping thread \"%s\"\n", GetName());
 
     if (lock_to_try_to_take && !lock_to_try_to_take->IsHeldByCurrentThread() && lock_to_try_to_take->current_locking_thread && lock_to_try_to_take->current_locking_thread->GetPriority() < this->GetPriority()) {
-        printf("hpñaa %s\n\n", GetName());
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == READY) scheduler->changeQueueLevelOfThread(lock_to_try_to_take->current_locking_thread, this->GetPriority());
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == BLOCKED) lock_to_try_to_take->current_locking_thread->SetPriority(this->GetPriority());
         lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority_sem->P(); // Verificar si esto se puede hacer
