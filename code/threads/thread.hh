@@ -153,8 +153,6 @@ public:
 
     void SetLock_To_Try_To_Take(Lock *lock);
 
-    Semaphore *GetBlockeds_Threads_With_Highest_Priority_Sem() const;
-
     List <Thread*> *GetBlockeds_Threads_With_Highest_Priority() const;
 
 private:
@@ -177,8 +175,6 @@ private:
     Lock *lock_to_try_to_take;
 
     List <Thread*> *blockeds_threads_with_highest_priority;
-
-    Semaphore *blockeds_threads_with_highest_priority_sem;
 
     bool joinable;
 

@@ -63,9 +63,7 @@ void
 Lock::Release()
 {
     ASSERT(IsHeldByCurrentThread());
-    current_locking_thread = nullptr;
-    DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
-    currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->P();
+    IntStatus oldLevel = interrupt->SetLevel(INT_OFF);
     int priority_to_restore = currentThread->GetOriginalPriority(); // si no hay mas threads bloqueados en otros locks, restauro la prioridad original
 
     while (true) {
@@ -82,19 +80,21 @@ Lock::Release()
 
     std::vector<Thread*> threads_to_preserve;
     Thread *thread_poped = nullptr;
-    while (thread_poped = currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr)) {
+    while ((thread_poped = currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr))) {
         if (thread_poped->GetLock_To_Try_To_Take() != this) threads_to_preserve.push_back(thread_poped);
     }
 
     // Restauro los threads que no estaban bloqueados en este lock
 
-    for (int i = 0; i < threads_to_preserve.size(); i++) {
+    for (long unsigned int i = 0; i < threads_to_preserve.size(); i++) {
         currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(threads_to_preserve.at(i), threads_to_preserve.at(i)->GetPriority());
     }
     
-    currentThread->GetBlockeds_Threads_With_Highest_Priority_Sem()->V();
+    current_locking_thread = nullptr;
+    DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
     sem_lock->V();
     currentThread->SetPriority(priority_to_restore);
+    interrupt->SetLevel(oldLevel);  // Re-enable interrupts.
 }
 
 bool
