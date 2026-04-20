@@ -19,12 +19,19 @@
 #include "system.hh"
 #include <vector>
 
-// La solucion a la inversion de prioridades se debe solucionar aqui y no en semaforos. 
+// La solucion a la inversion de prioridades se debe implementar aqui y no en semaforos. 
 // Esto se debe a que los semaforos no solo estan asociados a la proteccion de recursos 
 // compartidos. Podemos implementar barreras o canales con semaforos y en
 // estos casos no hace falta llevar a cabo una herencia de prioridades a un thread que se
 // bloquea en uno de estos, ya que no se produce una inversion de prioridades, pues no se 
-// esta bloqueando un recurso compartido.
+// esta bloqueando un recurso compartido. Además, en el caso de las barreras y los canales,
+// el thread simplemente se bloquea en un semaforo inicializado en 0, y no tiene forma de saber
+// que thread especifico aumentara el contador del semaforo, por lo que seria imposible resolver
+// el problema de inversion de prioridades si un thread de alta prioridad espera a que un thread
+// de baja prioridad levante el semaforo. Esto tambien aplica a las variables de condicion, es
+// posible que un thread de alta prioridad se bloquee esperando un signal o broadcast de un thread
+// de baja prioridad que todavia no intento tomar el lock de la variable de condicion y sufre un starvation
+// debido a un thread de mediana prioridad cpu bound.
 
 /// Dummy functions -- so we can compile our later assignments.
 
