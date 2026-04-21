@@ -69,6 +69,18 @@ Scheduler::FindNextToRun()
     return nextThread;
 }
 
+void
+Scheduler::changeQueueLevelOfThread(Thread *thread, int level) {
+
+    ASSERT(thread != nullptr);
+    ASSERT(thread->GetStatus() == READY);
+
+    multilevelQueue[thread->GetPriority()]->Remove(thread);
+    thread->SetPriority(level);
+    multilevelQueue[level]->Append(thread);
+
+}
+
 /// Dispatch the CPU to `nextThread`.
 ///
 /// Save the state of the old thread, and load the state of the new thread,

@@ -39,6 +39,8 @@ public:
     // Print contents of ready list.
     void Print();
 
+    void changeQueueLevelOfThread(Thread *thread, int level);
+
 private:
     // Array of queues of threads that are ready to run, but not running.
     List<Thread*> *multilevelQueue[NUMBER_OF_PRIORITY_QUEUES];

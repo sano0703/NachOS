@@ -53,6 +53,7 @@ public:
     ///
     /// Useful for checks in `Release` and in condition variables.
     bool IsHeldByCurrentThread() const;
+    Thread *current_locking_thread;
 
 private:
 
@@ -61,7 +62,6 @@ private:
 
     // Add other needed fields here.
     Semaphore *sem_lock;
-    const Thread *current_locking_thread;
 };
 
 

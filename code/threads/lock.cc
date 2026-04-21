@@ -17,6 +17,7 @@
 
 #include "lock.hh"
 #include "system.hh"
+#include <vector>
 
 // La solucion a la inversion de prioridades se debe implementar aqui y no en semaforos. 
 // Esto se debe a que los semaforos no solo estan asociados a la proteccion de recursos 
@@ -58,9 +59,9 @@ Lock::Acquire()
 {
     ASSERT(!IsHeldByCurrentThread());
     DEBUG('s', "thread %s is trying to acquire lock name: %s\n", currentThread->GetName(), name);
-    currentThread->SetPriority(0);
+    currentThread->SetLock_To_Try_To_Take(this);
     sem_lock->P();
-    currentThread->SetNumberOfAcquiredLocks(currentThread->GetNumberOfAcquiredLocks() + 1);
+    currentThread->SetLock_To_Try_To_Take(nullptr);
     DEBUG('s', "thread %s acquire lock name: %s\n", currentThread->GetName(), name);
     current_locking_thread = currentThread;
 }
@@ -69,11 +70,38 @@ void
 Lock::Release()
 {
     ASSERT(IsHeldByCurrentThread());
+    IntStatus oldLevel = interrupt->SetLevel(INT_OFF);
+    int priority_to_restore = currentThread->GetOriginalPriority(); // si no hay mas threads bloqueados en otros locks, restauro la prioridad original
+
+    while (true) {
+        Thread *blocked_thread = currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr);
+        if (!blocked_thread) break;
+        if (blocked_thread->GetLock_To_Try_To_Take() != this) {
+            priority_to_restore = blocked_thread->GetPriority(); // original no? porque este thread puede estar tomando otro lock tmb (le pueden cambiar su prioridad, ver que pasa)
+            currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(blocked_thread, blocked_thread->GetPriority()); // devuelvo el thread a la lista (no es de este lock)
+            break;
+        }
+    }
+
+    // Saco los threads bloqueados en este lock que quedaron en la lista
+
+    std::vector<Thread*> threads_to_preserve;
+    Thread *thread_poped = nullptr;
+    while ((thread_poped = currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr))) {
+        if (thread_poped->GetLock_To_Try_To_Take() != this) threads_to_preserve.push_back(thread_poped);
+    }
+
+    // Restauro los threads que no estaban bloqueados en este lock
+
+    for (long unsigned int i = 0; i < threads_to_preserve.size(); i++) {
+        currentThread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(threads_to_preserve.at(i), threads_to_preserve.at(i)->GetPriority());
+    }
+    
     current_locking_thread = nullptr;
     DEBUG('s', "thread %s release lock name: %s\n", currentThread->GetName(), name);
     sem_lock->V();
-    currentThread->SetNumberOfAcquiredLocks(currentThread->GetNumberOfAcquiredLocks() - 1);
-    if (currentThread->GetNumberOfAcquiredLocks() == 0) currentThread->SetPriority(currentThread->GetOriginalPriority());
+    currentThread->SetPriority(priority_to_restore);
+    interrupt->SetLevel(oldLevel);  // Re-enable interrupts.
 }
 
 bool

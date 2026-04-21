@@ -40,6 +40,7 @@
 
 
 #include "lib/utility.hh"
+#include "lib/list.hh"
 
 
 /// Dependencia circular. Lo que sucede aqui es que semaphore.hh necesita saber que es un Thread para definir la lista
@@ -49,6 +50,7 @@
 /// no hace falta importar semaphore.hh para definir el puntero a Semaphore sem_join.
 /// https://stackoverflow.com/questions/16802485/forward-declaration-circular-dependency
 class Semaphore;
+class Lock;
 
 #ifdef USER_PROGRAM
 #include "machine/machine.hh"
@@ -133,6 +135,8 @@ public:
 
     void SetStatus(ThreadStatus st);
 
+    ThreadStatus GetStatus() const;
+
     const char *GetName() const;
 
     void Print() const;
@@ -145,9 +149,11 @@ public:
     
     int GetOriginalPriority() const;
 
-    int GetNumberOfAcquiredLocks() const;
+    Lock *GetLock_To_Try_To_Take() const;
 
-    void SetNumberOfAcquiredLocks(int n);
+    void SetLock_To_Try_To_Take(Lock *lock);
+
+    List <Thread*> *GetBlockeds_Threads_With_Highest_Priority() const;
 
 private:
     // Some of the private data for this class is listed above.
@@ -166,7 +172,9 @@ private:
 
     int original_priority;
 
-    int number_of_acquired_locks;
+    Lock *lock_to_try_to_take;
+
+    List <Thread*> *blockeds_threads_with_highest_priority;
 
     bool joinable;
 
