@@ -26,6 +26,7 @@
 
 #include <inttypes.h>
 #include <stdio.h>
+#include <vector>
 
 
 /// This is put at the top of the execution stack, for detecting stack
@@ -264,6 +265,25 @@ Thread::Sleep()
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == READY) scheduler->changeQueueLevelOfThread(lock_to_try_to_take->current_locking_thread, this->GetPriority());
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == BLOCKED) lock_to_try_to_take->current_locking_thread->SetPriority(this->GetPriority());
         lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority->SortedInsert(currentThread, currentThread->GetPriority());
+
+        // tambien subo la prioridad (si es necesario) a los threads que estan bloqueados en el lock (ya que en un futuro tambien me pueden bloquear)
+
+        std::vector<Thread*> threads_to_preserve;
+        Thread *thread_poped = nullptr;
+        while ((thread_poped = lock_to_try_to_take->current_locking_thread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr))) {
+            if (thread_poped->GetLock_To_Try_To_Take() == lock_to_try_to_take) {
+                thread_poped->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(currentThread, currentThread->GetPriority());
+                if (thread_poped->GetStatus() == READY) scheduler->changeQueueLevelOfThread(thread_poped, this->GetPriority());
+                if (thread_poped->GetStatus() == BLOCKED) thread_poped->SetPriority(this->GetPriority());
+            }
+            threads_to_preserve.push_back(thread_poped);
+        }
+
+        // restauro los threads
+
+        for (long unsigned int i = 0; i < threads_to_preserve.size(); i++) {
+            lock_to_try_to_take->current_locking_thread->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(threads_to_preserve.at(i), threads_to_preserve.at(i)->GetPriority());
+        }
     }
 
     Thread *nextThread;
