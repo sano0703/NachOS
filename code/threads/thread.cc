@@ -266,12 +266,13 @@ Thread::Sleep()
         if (lock_to_try_to_take->current_locking_thread->GetStatus() == BLOCKED) lock_to_try_to_take->current_locking_thread->SetPriority(this->GetPriority());
         lock_to_try_to_take->current_locking_thread->blockeds_threads_with_highest_priority->SortedInsert(currentThread, currentThread->GetPriority());
 
-        // tambien subo la prioridad (si es necesario) a los threads que estan bloqueados en el lock (ya que en un futuro tambien me pueden bloquear)
+        // tambien subo la prioridad (si es necesario) a los threads que estan bloqueados en el lock y tienen prioridad menor a la mia pero mayor a la original del thread que tiene tomado el lock (ya que en un futuro tambien me pueden bloquear)
+        // observar que estos threads llegaron antes que yo al lock, por lo que salen de la queue del semaforo primeros
 
         std::vector<Thread*> threads_to_preserve;
         Thread *thread_poped = nullptr;
         while ((thread_poped = lock_to_try_to_take->current_locking_thread->GetBlockeds_Threads_With_Highest_Priority()->SortedPop(nullptr))) {
-            if (thread_poped->GetLock_To_Try_To_Take() == lock_to_try_to_take) {
+            if (thread_poped->GetLock_To_Try_To_Take() == lock_to_try_to_take && thread_poped->GetPriority() > this->GetPriority()) {
                 thread_poped->GetBlockeds_Threads_With_Highest_Priority()->SortedInsert(currentThread, currentThread->GetPriority());
                 if (thread_poped->GetStatus() == READY) scheduler->changeQueueLevelOfThread(thread_poped, this->GetPriority());
                 if (thread_poped->GetStatus() == BLOCKED) thread_poped->SetPriority(this->GetPriority());
