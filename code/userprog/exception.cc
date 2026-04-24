@@ -149,7 +149,59 @@ SyscallHandler(ExceptionType _et)
 
         case SC_CLOSE: {
             int fid = machine->ReadRegister(4);
-            DEBUG('e', "`Close` requested for id %u.\n", fid);
+            DEBUG('e', "`Close` requested for id %d.\n", fid);
+            if (fid<0)
+            {
+                DEBUG('e', "Error: invalid file descriptor %d.\n",fid);
+            }
+            else if (!currentThread->GetFdTable()->HasKey(fid))
+            {
+                DEBUG('e', "Error: file descriptor %d not in the table.\n",fid);
+            }
+            else
+            {
+                OpenFile *fileToClose = currentThread->GetFdTable()->Remove(fid);
+                delete fileToClose;
+                DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
+            }
+            break;
+        }
+
+        case SC_OPEN: {
+            int filenameAddr = machine->ReadRegister(4);
+            if (filenameAddr == 0) {
+                DEBUG('e', "Error: address to filename string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char filename[FILE_NAME_MAX_LEN + 1];
+            if (!ReadStringFromUser(filenameAddr,
+                                    filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
+                      FILE_NAME_MAX_LEN);
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            DEBUG('e', "`Open` requested for file `%s`.\n", filename);
+            OpenFile *fileToOpen = fileSystem->Open(filename);
+            if (fileToOpen==nullptr) {
+                DEBUG('e', "Error: filesystem returned error while opening the file.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            int fid = currentThread->GetFdTable()->Add(fileToOpen);
+            if (fid < 0) {
+                DEBUG('e', "Error: file descriptor table is full.\n");
+                delete fileToOpen; 
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            DEBUG('e', "File %s opened with file descriptor %d.\n", filename, fid);
+            machine->WriteRegister(2, fid);
+            
             break;
         }
 
