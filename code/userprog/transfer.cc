@@ -43,10 +43,26 @@ bool ReadStringFromUser(int userAddress, char *outString,
 void WriteBufferToUser(const char *buffer, int userAddress,
                        unsigned byteCount)
 {
-    // TODO: implement.
+    ASSERT(userAddress != 0);
+    ASSERT(buffer != nullptr);
+    ASSERT(byteCount != 0);   
+
+    for (unsigned i = 0; i < byteCount; i++) {
+        int temp = buffer[i];
+        ASSERT(machine->WriteMem(userAddress++, 1, temp));
+    }
 }
 
 void WriteStringToUser(const char *string, int userAddress)
 {
-    // TODO: implement.
+    ASSERT(userAddress != 0);
+    ASSERT(string != nullptr);
+
+    int i = 0;
+    do {
+        int temp = string[i];
+        ASSERT(machine->WriteMem(userAddress++, 1, temp));
+        i++;
+    } while (string[i] != '\0');
+    ASSERT(machine->WriteMem(userAddress, 1, string[i]));
 }
