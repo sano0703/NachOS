@@ -367,4 +367,10 @@ Thread::RestoreUserState()
     }
 }
 
+Table<OpenFile *> *
+Thread::GetFdTable() const
+{
+    return fdTable;
+}
+
 #endif

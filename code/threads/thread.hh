@@ -179,7 +179,7 @@ private:
     /// registers -- one for its state while executing user code, one for its
     /// state while executing kernel code.
     int userRegisters[NUM_TOTAL_REGS];
-    Table *<OpenFile*>fdTable;
+    Table<OpenFile*> *fdTable;
 
 public:
 
@@ -191,6 +191,8 @@ public:
 
     // User code this thread is running.
     AddressSpace *space;
+
+    Table<OpenFile*> *GetFdTable();
 #endif
 };
 
