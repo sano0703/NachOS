@@ -25,7 +25,7 @@
 
 #include <inttypes.h>
 #include <stdio.h>
-
+#include "lib/table.hh"
 
 /// This is put at the top of the execution stack, for detecting stack
 /// overflows.
@@ -54,6 +54,7 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
+    fdTable = new Table<OpenFile*>();
 #endif
 }
 
@@ -70,6 +71,10 @@ Thread::~Thread()
     DEBUG('t', "Deleting thread \"%s\"\n", name);
 
     if (joinable) delete sem_join;
+
+    #ifdef USER_PROGRAM
+        delete fdTable;
+    #endif
 
     ASSERT(this != currentThread);
     if (stack != nullptr) {
