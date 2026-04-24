@@ -192,7 +192,7 @@ public:
     // User code this thread is running.
     AddressSpace *space;
 
-    Table<OpenFile*> *GetFdTable();
+    Table<OpenFile*> *GetFdTable() const;
 #endif
 };
 
