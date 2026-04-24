@@ -26,6 +26,7 @@
 #include "syscall.h"
 #include "filesys/directory_entry.hh"
 #include "threads/system.hh"
+#include "filesys/file_system.hh"
 
 #include <stdio.h>
 

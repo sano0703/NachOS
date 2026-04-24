@@ -55,6 +55,9 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
 #ifdef USER_PROGRAM
     space    = nullptr;
     fdTable = new Table<OpenFile*>();
+    fdTable->Add(nullptr); // stdin
+    fdTable->Add(nullptr); // stdout
+    console = new SynchConsole(nullptr, nullptr);
 #endif
 }
 
@@ -74,6 +77,7 @@ Thread::~Thread()
 
     #ifdef USER_PROGRAM
         delete fdTable;
+        delete console;
     #endif
 
     ASSERT(this != currentThread);
@@ -371,6 +375,11 @@ Table<OpenFile *> *
 Thread::GetFdTable() const
 {
     return fdTable;
+}
+
+SynchConsole *
+Thread::GetConsole() const {
+    return console;
 }
 
 #endif

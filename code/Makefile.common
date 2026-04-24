@@ -81,7 +81,8 @@ THREAD_SRC = threads/main.cc                  \
              machine/statistics.cc            \
              machine/timer.cc                 
 
-USERPROG_HDR = userprog/address_space.hh            \
+USERPROG_HDR = userprog/synch_console.hh            \
+               userprog/address_space.hh            \
                userprog/args.hh                     \
                userprog/debugger.hh                 \
                userprog/debugger_command_manager.hh \
@@ -98,7 +99,8 @@ USERPROG_HDR = userprog/address_space.hh            \
                machine/machine.hh                   \
                machine/mmu.hh                       \
                machine/translation_entry.hh
-USERPROG_SRC = userprog/address_space.cc            \
+USERPROG_SRC = userprog/synch_console.cc            \
+               userprog/address_space.cc            \
                userprog/args.cc                     \
                userprog/debugger.cc                 \
                userprog/debugger_command_manager.cc \

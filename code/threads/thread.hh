@@ -54,6 +54,7 @@ class Semaphore;
 #include "machine/machine.hh"
 #include "userprog/address_space.hh"
 #include "lib/table.hh"
+#include "userprog/synch_console.hh"
 #endif
 
 #include <stdint.h>
@@ -180,6 +181,7 @@ private:
     /// state while executing kernel code.
     int userRegisters[NUM_TOTAL_REGS];
     Table<OpenFile*> *fdTable;
+    SynchConsole *console;
 
 public:
 
@@ -193,6 +195,7 @@ public:
     AddressSpace *space;
 
     Table<OpenFile*> *GetFdTable() const;
+    SynchConsole *GetConsole() const;
 #endif
 };
 
