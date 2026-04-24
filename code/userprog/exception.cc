@@ -93,7 +93,7 @@ SyscallHandler(ExceptionType _et)
             int filenameAddr = machine->ReadRegister(4);
             if (filenameAddr == 0) {
                 DEBUG('e', "Error: address to filename string is null.\n");
-                machine->writeRegister(2, -1);
+                machine->WriteRegister(2, -1);
                 break;
             }
 
@@ -102,15 +102,47 @@ SyscallHandler(ExceptionType _et)
                                     filename, sizeof filename)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
                       FILE_NAME_MAX_LEN);
-                machine->writeRegister(2, -1);
+                machine->WriteRegister(2, -1);
                 break;
             }
 
             DEBUG('e', "`Create` requested for file `%s`.\n", filename);
 
-            if (fileSystem->Create(filename, 0)) {
-                
+            if (!fileSystem->Create(filename, 0)) {
+                DEBUG('e', "Error: filesystem returned error while file creation\n");
+                machine->WriteRegister(2, -1);
+                break;
             }
+
+            machine->WriteRegister(2, 1);
+
+            break;
+        }
+
+        case SC_REMOVE: {
+            int filenameAddr = machine->ReadRegister(4);
+            if (filenameAddr == 0) {
+                DEBUG('e', "Error: address to filename string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char filename[FILE_NAME_MAX_LEN + 1];
+            if (!ReadStringFromUser(filenameAddr,
+                                    filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
+                      FILE_NAME_MAX_LEN);
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            if (!fileSystem->Remove(filename)) {
+                DEBUG('e', "Error: filesystem returned error while removing a file\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            machine->WriteRegister(2, 1);
 
             break;
         }
