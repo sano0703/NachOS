@@ -136,6 +136,8 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
+            DEBUG('e', "`Remove` requested for file `%s`.\n", filename);
+
             if (!fileSystem->Remove(filename)) {
                 DEBUG('e', "Error: filesystem returned error while removing a file\n");
                 machine->WriteRegister(2, -1);
@@ -202,6 +204,69 @@ SyscallHandler(ExceptionType _et)
             DEBUG('e', "File %s opened with file descriptor %d.\n", filename, fid);
             machine->WriteRegister(2, fid);
             
+            break;
+        }
+
+        case SC_READ: {
+            int userAddress = machine->ReadRegister(4);
+            int size = machine->ReadRegister(5);
+            int openFileId = machine->ReadRegister(6);
+
+            if (!size) {
+                machine->WriteRegister(2, 0);
+                break;
+            }
+            
+            OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
+
+            if (!openFile) {
+                DEBUG('e', "Error: invalid openFileId in syscall read\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char temp_buffer[size]; // es peligroso crear este buffer en el stack? si size es muy grande que pasa?
+
+            int n_bytes = openFile->Read(temp_buffer, size);
+
+            if (!n_bytes) {
+                machine->WriteRegister(2, 0);
+                break; // ver si hacer esto esta bien
+            }
+
+            WriteBufferToUser(temp_buffer, userAddress, n_bytes);
+
+            machine->WriteRegister(2, n_bytes); // falta verificar si hay que pasarlo a little o big endian a n_bytes?
+
+            break;
+        }
+
+        case SC_WRITE: {
+            int userAddress = machine->ReadRegister(4);
+            int size = machine->ReadRegister(5);
+            int openFileId = machine->ReadRegister(6);
+
+            if (!size) {
+                machine->WriteRegister(2, 0);
+                break;
+            }
+
+            OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
+
+            if (!openFile) {
+                DEBUG('e', "Error: invalid openFileId in syscall write\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char temp_buffer[size]; // ver si esta bien hacer esto
+
+            ReadBufferFromUser(userAddress, temp_buffer, size);
+
+            int n_bytes = openFile->Write(temp_buffer, size);
+
+            machine->WriteRegister(2, n_bytes); // falta verificar si hay que pasarlo a little o big endian a n_bytes?
+
             break;
         }
 
