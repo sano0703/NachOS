@@ -30,6 +30,16 @@
 
 #include <stdio.h>
 
+void
+launchProcess(void *space) {
+
+    ((AddressSpace*)space)->InitRegisters();  // Set the initial register values.
+    ((AddressSpace*)space)->RestoreState();   // Load page table register.
+
+    machine->Run();  // Jump to the user progam.
+    ASSERT(false);   // `machine->Run` never returns; the address space
+}
+
 
 static void
 IncrementPC()
@@ -271,13 +281,14 @@ SyscallHandler(ExceptionType _et)
             break;
         }
 
-        case SC_EXIT:
+        case SC_EXIT: {
             int s = machine->ReadRegister(4);
             currentThread->space->FreePhysPages();
             currentThread->Finish();
             break;
+        }
         
-        case SC_EXEC:
+        case SC_EXEC: {
             int filenameAddr = machine->ReadRegister(4);
             if (filenameAddr == 0) {
                 DEBUG('e', "Error: address to filename string is null.\n");
@@ -285,7 +296,7 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char filename[FILE_NAME_MAX_LEN + 1];
+            char *filename = new char[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr,
                                     filename, sizeof filename)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
@@ -294,6 +305,29 @@ SyscallHandler(ExceptionType _et)
                 break;
             }            
 
+            Thread *child_process = new Thread("", true); // ver si le ponemos la prioridad del padre
+
+            OpenFile *executable = fileSystem->Open(filename);
+            if (executable == nullptr) {
+                DEBUG('e', "Unable to open file %s in EXEC syscall\n",
+                      filename);
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            delete [] filename;
+
+            delete executable;
+
+            AddressSpace *space = new AddressSpace(executable);
+            child_process->space = space;
+
+            child_process->Fork(launchProcess, space);
+
+            machine->WriteRegister(2, (int)space);
+
+            break;
+        }
 
         default:
             fprintf(stderr, "Unexpected system call: id %d.\n", scid);
