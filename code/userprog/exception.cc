@@ -166,10 +166,14 @@ SyscallHandler(ExceptionType _et)
             if (fid<0)
             {
                 DEBUG('e', "Error: invalid file descriptor %d.\n",fid);
+                machine->WriteRegister(2, -1);
+                break;
             }
             else if (!currentThread->GetFdTable()->HasKey(fid))
             {
                 DEBUG('e', "Error: file descriptor %d not in the table.\n",fid);
+                machine->WriteRegister(2, -1);
+                break;
             }
             else
             {
@@ -183,7 +187,7 @@ SyscallHandler(ExceptionType _et)
         case SC_OPEN: {
             int filenameAddr = machine->ReadRegister(4);
             if (filenameAddr == 0) {
-                DEBUG('e', "Error: address to filename string is null.\n");
+                DEBUG('e', "Error: address to filenameAddr is nullptr.\n");
                 machine->WriteRegister(2, -1);
                 break;
             }
@@ -221,63 +225,123 @@ SyscallHandler(ExceptionType _et)
         case SC_READ: {
             int userAddress = machine->ReadRegister(4);
             int size = machine->ReadRegister(5);
-            int openFileId = machine->ReadRegister(6);
+            OpenFileId openFileId = machine->ReadRegister(6);
+
+            if(!userAddress) {
+                DEBUG('e', "Error: address to userAddres is nullptr.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
 
             if (!size) {
                 machine->WriteRegister(2, 0);
                 break;
             }
-            
-            OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
 
-            if (!openFile) {
-                DEBUG('e', "Error: invalid openFileId in syscall read\n");
+            if (size<0) {
+                DEBUG('e', "Error: invalid size.\n");
                 machine->WriteRegister(2, -1);
                 break;
             }
 
-            char temp_buffer[size]; // es peligroso crear este buffer en el stack? si size es muy grande que pasa?
-
-            int n_bytes = openFile->Read(temp_buffer, size);
-
-            if (!n_bytes) {
-                machine->WriteRegister(2, 0);
-                break; // ver si hacer esto esta bien
+            if (!currentThread->GetFdTable()->HasKey(openFileId)) {
+                DEBUG('e', "Error: file descriptor %d not in the table.\n",openFileId);
+                machine->WriteRegister(2, -1);
+                break;
             }
 
-            WriteBufferToUser(temp_buffer, userAddress, n_bytes);
+            if (openFileId == CONSOLE_OUTPUT) {
+                DEBUG('e', "Error: file descriptor %d tried to read from stdout. \n", openFileId);
+                machine->WriteRegister(2,-1);
+                break;
+            }
+            
+            char *buffer = new char[size];
+            int charRead = 0;
 
-            machine->WriteRegister(2, n_bytes); // falta verificar si hay que pasarlo a little o big endian a n_bytes?
+            if (openFileId == CONSOLE_INPUT) {
+                for(int i=0; i<size; i++) {
+                    buffer[i] = synchConsole->Read();
+                    charRead++;
+                }
+            } else {
+                OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
+                charRead = openFile->Read(buffer, size);
+            }
 
+            if (charRead < 0) {
+                DEBUG('e', "Error: Read failed.\n");
+                machine->WriteRegister(2,-1);
+                delete [] buffer;
+                break;
+            }
+
+            if (charRead > 0) {
+                WriteBufferToUser(buffer, userAddress, charRead);
+            }
+
+            delete [] buffer;
+            machine->WriteRegister(2, charRead);
             break;
         }
 
         case SC_WRITE: {
             int userAddress = machine->ReadRegister(4);
             int size = machine->ReadRegister(5);
-            int openFileId = machine->ReadRegister(6);
+            OpenFileId openFileId = machine->ReadRegister(6);
+
+            if(!userAddress) {
+                DEBUG('e', "Error: address to userAddres is nullptr.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
 
             if (!size) {
                 machine->WriteRegister(2, 0);
                 break;
             }
 
-            OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
-
-            if (!openFile) {
-                DEBUG('e', "Error: invalid openFileId in syscall write\n");
+            if (size<0) {
+                DEBUG('e', "Error: invalid size.\n");
                 machine->WriteRegister(2, -1);
                 break;
             }
 
-            char temp_buffer[size]; // ver si esta bien hacer esto
+            if (!currentThread->GetFdTable()->HasKey(openFileId)) {
+                DEBUG('e', "Error: file descriptor %d not in the table.\n",openFileId);
+                machine->WriteRegister(2, -1);
+                break;
+            }
 
-            ReadBufferFromUser(userAddress, temp_buffer, size);
+            if (openFileId == CONSOLE_INPUT) {
+                DEBUG('e', "Error: file descriptor %d tried to write im stdin.\n", openFileId);
+                machine->WriteRegister(2,-1);
+                break;
+            }
+            
+            char *buffer = new char[size];
+            ReadBufferFromUser(userAddress, buffer, size);
+            int charWrite = 0;
 
-            int n_bytes = openFile->Write(temp_buffer, size);
+            if (openFileId == CONSOLE_OUTPUT) {
+                for(int i=0; i<size; i++) {
+                    synchConsole->Write(buffer[i]);
+                    charWrite++;
+                }
+            } else {
+                OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
+                charWrite = openFile->Write(buffer, size);
+            }
 
-            machine->WriteRegister(2, n_bytes); // falta verificar si hay que pasarlo a little o big endian a n_bytes?
+            if (charWrite < 0) {
+                DEBUG('e', "Error: Write failed.\n");
+                machine->WriteRegister(2,-1);
+                delete [] buffer;
+                break;
+            }
 
+            delete [] buffer;
+            machine->WriteRegister(2, charWrite);
             break;
         }
 

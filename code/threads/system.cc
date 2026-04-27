@@ -11,6 +11,7 @@
 #ifdef USER_PROGRAM
 #include "userprog/debugger.hh"
 #include "userprog/exception.hh"
+#include "userprog/synch_console.hh"
 #endif
 
 #include <stdlib.h>
@@ -40,6 +41,7 @@ SynchDisk *synchDisk;
 #ifdef USER_PROGRAM  // Requires either *FILESYS* or *FILESYS_STUB*.
 Machine *machine;  ///< User program memory and registers.
 Bitmap *freeMap;
+Console *synchConsole;
 #endif
 
 // External definition, to allow us to take a pointer to this function.
@@ -193,6 +195,7 @@ Initialize(int argc, char **argv)
     
     machine = new Machine(d, numPhysicalPages);  // This must come first.
     freeMap = new Bitmap(numPhysicalPages);
+    synchConsole = new SynchConsole();
     SetExceptionHandlers();
 #endif
 
@@ -215,6 +218,7 @@ Cleanup()
 #ifdef USER_PROGRAM
     delete machine;
     delete freeMap;
+    delete synchConsole;
 #endif
 
 #ifdef FILESYS_NEEDED

@@ -3,20 +3,23 @@
 
 #include "machine/console.hh"
 
+
 class Semaphore;
 
 class SynchConsole {
 public:
 
-    SynchConsole(const char *in, const char *out);
+    SynchConsole();
 
     ~SynchConsole();
 
-    void Read(char *data, int size);
-    void Write(const char *data, int size);
+    char Read();
+    void Write(char c);
     
     Semaphore *readAvail;
     Semaphore *writeDone;
+    Lock *readLock;
+    Lock *writeLock;
 
 private:
     Console *console;

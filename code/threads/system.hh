@@ -38,6 +38,7 @@ extern Timer *timer;                 ///< The hardware alarm clock.
 #include "machine/machine.hh"
 extern Machine *machine;  // User program memory and registers.
 extern Bitmap *freeMap;
+extern Console *synchConsole;
 #endif
 
 #ifdef FILESYS_NEEDED  // *FILESYS* or *FILESYS_STUB*.
