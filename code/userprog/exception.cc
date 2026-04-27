@@ -271,6 +271,13 @@ SyscallHandler(ExceptionType _et)
             break;
         }
 
+        case SC_EXIT:
+            //int s = machine->ReadRegister(4);
+
+            currentThread->Finish();
+
+            break;
+
         default:
             fprintf(stderr, "Unexpected system call: id %d.\n", scid);
             ASSERT(false);

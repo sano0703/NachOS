@@ -77,7 +77,7 @@ Thread::~Thread()
 
     #ifdef USER_PROGRAM
         delete fdTable;
-        delete console;
+        if (space) delete space;
     #endif
 
     ASSERT(this != currentThread);

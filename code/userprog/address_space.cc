@@ -11,6 +11,7 @@
 #include "threads/system.hh"
 
 #include <string.h>
+#include <cstdio>
 
 
 /// First, set up the translation from program memory to physical memory.
@@ -30,20 +31,24 @@ AddressSpace::AddressSpace(OpenFile *executable_file)
     numPages = DivRoundUp(size, PAGE_SIZE);
     size = numPages * PAGE_SIZE;
 
-    ASSERT(numPages <= machine->GetNumPhysicalPages());
+    ASSERT(numPages <= freeMap->CountClear());
       // Check we are not trying to run anything too big -- at least until we
       // have virtual memory.
 
     DEBUG('a', "Initializing address space, num pages %u, size %u\n",
           numPages, size);
 
+    char *mainMemory = machine->mainMemory;
+
     // First, set up the translation.
 
     pageTable = new TranslationEntry[numPages];
     for (unsigned i = 0; i < numPages; i++) {
         pageTable[i].virtualPage  = i;
-          // For now, virtual page number = physical page number.
-        pageTable[i].physicalPage = i;
+        pageTable[i].physicalPage = freeMap->Find();
+        // Zero out the entire address space, to zero the unitialized data
+        // segment and the stack segment.
+        memset(&mainMemory[pageTable[i].physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
         pageTable[i].valid        = true;
         pageTable[i].use          = false;
         pageTable[i].dirty        = false;
@@ -52,12 +57,6 @@ AddressSpace::AddressSpace(OpenFile *executable_file)
           // set its pages to be read-only.
     }
 
-    char *mainMemory = machine->mainMemory;
-
-    // Zero out the entire address space, to zero the unitialized data
-    // segment and the stack segment.
-    memset(mainMemory, 0, size);
-
     // Then, copy in the code and data segments into memory.
     uint32_t codeSize = exe.GetCodeSize();
     uint32_t initDataSize = exe.GetInitDataSize();
@@ -65,13 +64,23 @@ AddressSpace::AddressSpace(OpenFile *executable_file)
         uint32_t virtualAddr = exe.GetCodeAddr();
         DEBUG('a', "Initializing code segment, at 0x%X, size %u\n",
               virtualAddr, codeSize);
-        exe.ReadCodeBlock(&mainMemory[virtualAddr], codeSize, 0);
+        char *buffer = new char[codeSize];
+        exe.ReadCodeBlock(buffer, codeSize, 0);
+        for (uint32_t i = 0; i < codeSize; i++) {
+            machine->WriteMem(virtualAddr+i, 1, (int)buffer[i]);
+        }
+        delete [] buffer;
     }
     if (initDataSize > 0) {
         uint32_t virtualAddr = exe.GetInitDataAddr();
         DEBUG('a', "Initializing data segment, at 0x%X, size %u\n",
               virtualAddr, initDataSize);
-        exe.ReadDataBlock(&mainMemory[virtualAddr], initDataSize, 0);
+        char *buffer = new char[initDataSize];
+        exe.ReadDataBlock(buffer, initDataSize, 0);
+        for (uint32_t i = 0; i < initDataSize; i++) {
+            machine->WriteMem(virtualAddr+i, 1, (int)buffer[i]);
+        }
+        delete [] buffer;
     }
 
 }
