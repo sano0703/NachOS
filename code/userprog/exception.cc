@@ -272,11 +272,28 @@ SyscallHandler(ExceptionType _et)
         }
 
         case SC_EXIT:
-            //int s = machine->ReadRegister(4);
-
+            int s = machine->ReadRegister(4);
+            currentThread->space->FreePhysPages();
             currentThread->Finish();
-
             break;
+        
+        case SC_EXEC:
+            int filenameAddr = machine->ReadRegister(4);
+            if (filenameAddr == 0) {
+                DEBUG('e', "Error: address to filename string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char filename[FILE_NAME_MAX_LEN + 1];
+            if (!ReadStringFromUser(filenameAddr,
+                                    filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
+                      FILE_NAME_MAX_LEN);
+                machine->WriteRegister(2, -1);
+                break;
+            }            
+
 
         default:
             fprintf(stderr, "Unexpected system call: id %d.\n", scid);

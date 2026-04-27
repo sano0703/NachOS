@@ -139,3 +139,11 @@ AddressSpace::RestoreState()
     machine->GetMMU()->pageTable     = pageTable;
     machine->GetMMU()->pageTableSize = numPages;
 }
+
+void
+AddressSpace::FreePhysPages()
+{
+    for(int i=0; i<numPages; i++) {
+        freeMap->Clear(pageTable[i].physicalPage);
+    }
+}
