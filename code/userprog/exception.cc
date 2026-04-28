@@ -386,10 +386,9 @@ SyscallHandler(ExceptionType _et)
             child_process->space = space;
 
             delete executable;
-
-            child_process->Fork(launchProcess, nullptr);
-
+            
             int spaceId = currentThread->GetChildProcessTable()->Add(space);
+            child_process->Fork(launchProcess, nullptr);
 
             machine->WriteRegister(2, spaceId);
 
@@ -408,7 +407,7 @@ SyscallHandler(ExceptionType _et)
             }
 
             int exit_status = space->GetOwner()->Join();
-
+            currentThread->GetChildProcessTable()->Remove(spaceId);
             machine->WriteRegister(2, exit_status);
 
             break;
