@@ -21,7 +21,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
 {
     ASSERT(executable_file != nullptr);
 
-    ASSERT(owner != nullptr);
+    ASSERT(_owner != nullptr);
 
     owner = _owner;
 
@@ -64,27 +64,38 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
     // Then, copy in the code and data segments into memory.
     uint32_t codeSize = exe.GetCodeSize();
     uint32_t initDataSize = exe.GetInitDataSize();
+
     if (codeSize > 0) {
         uint32_t virtualAddr = exe.GetCodeAddr();
-        DEBUG('a', "Initializing code segment, at 0x%X, size %u\n",
-              virtualAddr, codeSize);
-        char *buffer = new char[codeSize];
-        exe.ReadCodeBlock(buffer, codeSize, 0);
-        for (uint32_t i = 0; i < codeSize; i++) {
-            machine->WriteMem(virtualAddr+i, 1, (int)buffer[i]);
+        // Calculate the virtual page number, and offset within the page,
+        // from the virtual address.
+        unsigned vpn    = (unsigned) virtualAddr / PAGE_SIZE;
+        unsigned offset = (unsigned) virtualAddr % PAGE_SIZE;
+        DEBUG('a', "Initializing code segment, at 0x%X, size %u\n", virtualAddr, codeSize);
+        uint32_t i = 0;
+        while ((codeSize - (i * PAGE_SIZE)) >= PAGE_SIZE) {
+            exe.ReadCodeBlock(&mainMemory[pageTable[vpn].physicalPage * PAGE_SIZE], PAGE_SIZE, i * PAGE_SIZE);
+            virtualAddr += PAGE_SIZE;
+            vpn = (unsigned) virtualAddr / PAGE_SIZE;
+            i++;
         }
-        delete [] buffer;
+        if ((codeSize - (i * PAGE_SIZE)) != 0) exe.ReadCodeBlock(&mainMemory[pageTable[vpn].physicalPage * PAGE_SIZE], (codeSize - (i * PAGE_SIZE)), i * PAGE_SIZE);
     }
     if (initDataSize > 0) {
         uint32_t virtualAddr = exe.GetInitDataAddr();
-        DEBUG('a', "Initializing data segment, at 0x%X, size %u\n",
-              virtualAddr, initDataSize);
-        char *buffer = new char[initDataSize];
-        exe.ReadDataBlock(buffer, initDataSize, 0);
-        for (uint32_t i = 0; i < initDataSize; i++) {
-            machine->WriteMem(virtualAddr+i, 1, (int)buffer[i]);
+        DEBUG('a', "Initializing data segment, at 0x%X, size %u\n", virtualAddr, initDataSize);
+        // Calculate the virtual page number, and offset within the page,
+        // from the virtual address.
+        unsigned vpn    = (unsigned) virtualAddr / PAGE_SIZE;
+        unsigned offset = (unsigned) virtualAddr % PAGE_SIZE;
+        uint32_t i = 0;
+        while ((initDataSize - (i * PAGE_SIZE)) >= PAGE_SIZE) {
+            exe.ReadDataBlock(&mainMemory[pageTable[vpn].physicalPage * PAGE_SIZE], PAGE_SIZE, i * PAGE_SIZE);
+            virtualAddr += PAGE_SIZE;
+            vpn = (unsigned) virtualAddr / PAGE_SIZE;
+            i++;
         }
-        delete [] buffer;
+        if ((initDataSize - (i * PAGE_SIZE)) != 0) exe.ReadDataBlock(&mainMemory[pageTable[vpn].physicalPage * PAGE_SIZE], (initDataSize - (i * PAGE_SIZE)), i * PAGE_SIZE);
     }
 
 }
