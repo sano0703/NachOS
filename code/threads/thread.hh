@@ -139,7 +139,7 @@ public:
 
     void Print() const;
 
-    void Join();
+    int Join();
 
     int GetPriority() const;
 
@@ -181,7 +181,8 @@ private:
     /// state while executing kernel code.
     int userRegisters[NUM_TOTAL_REGS];
     Table<OpenFile*> *fdTable;
-    SynchConsole *console;
+    Table<AddressSpace*> *childProcessTable;
+    int exitStatus;
 
 public:
 
@@ -195,7 +196,9 @@ public:
     AddressSpace *space;
 
     Table<OpenFile*> *GetFdTable() const;
-    SynchConsole *GetConsole() const;
+    Table<AddressSpace*> *GetChildProcessTable() const;
+    int GetExitStatus() const;
+    void SetExitStatus(int exit_status);
 #endif
 };
 

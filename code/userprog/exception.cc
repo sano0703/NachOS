@@ -31,10 +31,10 @@
 #include <stdio.h>
 
 void
-launchProcess(void *space) {
+launchProcess(void *arg) {
 
-    ((AddressSpace*)space)->InitRegisters();  // Set the initial register values.
-    ((AddressSpace*)space)->RestoreState();   // Load page table register.
+    currentThread->space->InitRegisters();  // Set the initial register values.
+    currentThread->space->RestoreState();   // Load page table register.
 
     machine->Run();  // Jump to the user progam.
     ASSERT(false);   // `machine->Run` never returns; the address space
@@ -348,23 +348,24 @@ SyscallHandler(ExceptionType _et)
         case SC_EXIT: {
             int s = machine->ReadRegister(4);
             currentThread->space->FreePhysPages();
+            currentThread->SetExitStatus(s);
             currentThread->Finish();
             break;
         }
         
         case SC_EXEC: {
             int filenameAddr = machine->ReadRegister(4);
-            if (filenameAddr == 0) {
+
+            if (!filenameAddr) {
                 DEBUG('e', "Error: address to filename string is null.\n");
                 machine->WriteRegister(2, -1);
                 break;
             }
 
             char *filename = new char[FILE_NAME_MAX_LEN + 1];
-            if (!ReadStringFromUser(filenameAddr,
-                                    filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
-                      FILE_NAME_MAX_LEN);
+            if (!ReadStringFromUser(filenameAddr, filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n", FILE_NAME_MAX_LEN);
+                delete [] filename;
                 machine->WriteRegister(2, -1);
                 break;
             }            
@@ -372,23 +373,43 @@ SyscallHandler(ExceptionType _et)
             Thread *child_process = new Thread("", true); // ver si le ponemos la prioridad del padre
 
             OpenFile *executable = fileSystem->Open(filename);
-            if (executable == nullptr) {
-                DEBUG('e', "Unable to open file %s in EXEC syscall\n",
-                      filename);
+            if (!executable) {
+                DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
+                delete [] filename;
                 machine->WriteRegister(2, -1);
                 break;
             }
 
             delete [] filename;
 
-            delete executable;
-
-            AddressSpace *space = new AddressSpace(executable);
+            AddressSpace *space = new AddressSpace(executable, child_process);
             child_process->space = space;
 
-            child_process->Fork(launchProcess, space);
+            delete executable;
 
-            machine->WriteRegister(2, (int)space);
+            child_process->Fork(launchProcess, nullptr);
+
+            int spaceId = currentThread->GetChildProcessTable()->Add(space);
+
+            machine->WriteRegister(2, spaceId);
+
+            break;
+        }
+
+        case SC_JOIN: {
+            int spaceId = machine->ReadRegister(4);
+
+            AddressSpace *space = currentThread->GetChildProcessTable()->Get(spaceId);
+
+            if (!space) {
+                DEBUG('e', "Invalid spaceId in syscall JOIN\n");
+                machine->WriteRegister(2, 0);
+                break;
+            }
+
+            int exit_status = space->GetOwner()->Join();
+
+            machine->WriteRegister(2, exit_status);
 
             break;
         }

@@ -3,8 +3,8 @@
 
 #include "machine/console.hh"
 
-
 class Semaphore;
+class Lock;
 
 class SynchConsole {
 public:

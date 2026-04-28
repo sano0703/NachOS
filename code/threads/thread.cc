@@ -57,7 +57,8 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     fdTable = new Table<OpenFile*>();
     fdTable->Add(nullptr); // stdin
     fdTable->Add(nullptr); // stdout
-    console = new SynchConsole(nullptr, nullptr);
+    childProcessTable = new Table<AddressSpace*>();
+    exitStatus = 0;
 #endif
 }
 
@@ -78,6 +79,7 @@ Thread::~Thread()
     #ifdef USER_PROGRAM
         delete fdTable;
         if (space) delete space;
+        delete childProcessTable;
     #endif
 
     ASSERT(this != currentThread);
@@ -329,7 +331,7 @@ Thread::StackAllocate(VoidFunctionPtr func, void *arg)
     machineState[WhenDonePCState] = (uintptr_t) ThreadFinish;
 }
 
-void Thread::Join() 
+int Thread::Join() 
 {
 
     ASSERT(joinable);
@@ -338,7 +340,17 @@ void Thread::Join()
 
     sem_join->P();
 
+    int exit_status = 0;
+
+    #ifdef USER_PROGRAM
+
+    exit_status = exitStatus;
+
+    #endif
+
     delete this;
+
+    return exit_status;
 
 }
 
@@ -377,9 +389,19 @@ Thread::GetFdTable() const
     return fdTable;
 }
 
-SynchConsole *
-Thread::GetConsole() const {
-    return console;
+Table<AddressSpace*> *
+Thread::GetChildProcessTable() const {
+    return childProcessTable;
+}
+
+int 
+Thread::GetExitStatus() const {
+    return exitStatus;
+}
+
+void 
+Thread::SetExitStatus(int exit_status) {
+    exitStatus = exit_status;
 }
 
 #endif

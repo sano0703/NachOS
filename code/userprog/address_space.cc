@@ -17,9 +17,13 @@
 /// First, set up the translation from program memory to physical memory.
 /// For now, this is really simple (1:1), since we are only uniprogramming,
 /// and we have a single unsegmented page table.
-AddressSpace::AddressSpace(OpenFile *executable_file)
+AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
 {
     ASSERT(executable_file != nullptr);
+
+    ASSERT(owner != nullptr);
+
+    owner = _owner;
 
     Executable exe (executable_file);
     ASSERT(exe.CheckMagic());
@@ -31,7 +35,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file)
     numPages = DivRoundUp(size, PAGE_SIZE);
     size = numPages * PAGE_SIZE;
 
-    ASSERT(numPages <= freeMap->CountClear());
+    ASSERT(numPages <= freeMemoryMap->CountClear());
       // Check we are not trying to run anything too big -- at least until we
       // have virtual memory.
 
@@ -45,7 +49,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file)
     pageTable = new TranslationEntry[numPages];
     for (unsigned i = 0; i < numPages; i++) {
         pageTable[i].virtualPage  = i;
-        pageTable[i].physicalPage = freeMap->Find();
+        pageTable[i].physicalPage = freeMemoryMap->Find();
         // Zero out the entire address space, to zero the unitialized data
         // segment and the stack segment.
         memset(&mainMemory[pageTable[i].physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
@@ -143,7 +147,12 @@ AddressSpace::RestoreState()
 void
 AddressSpace::FreePhysPages()
 {
-    for(int i=0; i<numPages; i++) {
-        freeMap->Clear(pageTable[i].physicalPage);
+    for(unsigned i = 0; i < numPages; i++) {
+        freeMemoryMap->Clear(pageTable[i].physicalPage);
     }
+}
+
+Thread *
+AddressSpace::GetOwner() const {
+    return owner;
 }
