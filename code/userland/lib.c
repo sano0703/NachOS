@@ -1,4 +1,4 @@
-#include "../userprog/syscall.h"
+#include "syscall.h"
 
 
 unsigned 

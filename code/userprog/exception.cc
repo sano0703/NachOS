@@ -123,10 +123,8 @@ SyscallHandler(ExceptionType _et)
             }
 
             char filename[FILE_NAME_MAX_LEN + 1];
-            if (!ReadStringFromUser(filenameAddr,
-                                    filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
-                      FILE_NAME_MAX_LEN);
+            if (!ReadStringFromUser(filenameAddr, filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes) in CREATE syscall.\n", FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
                 break;
             }
@@ -155,7 +153,7 @@ SyscallHandler(ExceptionType _et)
             char filename[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr,
                                     filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes) in REMOVE syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
                 break;
@@ -209,7 +207,7 @@ SyscallHandler(ExceptionType _et)
             char filename[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr,
                                     filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n",
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes) in OPEN syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
                 break;
@@ -378,7 +376,7 @@ SyscallHandler(ExceptionType _et)
 
             char *filename = new char[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr, filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n", FILE_NAME_MAX_LEN);
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
                 break;
@@ -421,7 +419,7 @@ SyscallHandler(ExceptionType _et)
 
             char *filename = new char[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr, filename, sizeof filename)) {
-                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n", FILE_NAME_MAX_LEN);
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC2 syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
                 break;
