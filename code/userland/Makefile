@@ -28,7 +28,7 @@ CC  = $(GCC_PREFIX)gcc
 #CC  = $(GCC_PREFIX)gcc-10
 AS  = $(GCC_PREFIX)as
 LD  = $(GCC_PREFIX)ld
-CPP = $(GCC_PREFIX)cpp-10
+CPP = $(GCC_PREFIX)cpp
 #CPP = $(GCC_PREFIX)cpp-10
 
 INCLUDE_DIRS = -I../userprog -I../threads
@@ -47,16 +47,16 @@ clean:
 	@$(RM) *.o *.coff $(PROGRAMS) || true
 	@$(RM) SWAP.* || true
 
-start.o: start.s ../userprog/syscall.h
+start.o: start.s ../userprog/syscall.h lib.c lib.h
 	@echo ":: Compiling $$(tput bold)$@$$(tput sgr0)"
 	@$(CPP) $(CPPFLAGS) $< >strt.s
 	@$(AS) $(ASFLAGS) -o $@ strt.s
 	@$(RM) strt.s
 
 
-# Las reglas genéricas que siguen sirven para compilar programas simples,
-# que consistan en un único archivo fuente. Si se quieren compilar programas
-# más complejos, se deben agregar reglas adecuadas.
+# Las reglas genï¿½ricas que siguen sirven para compilar programas simples,
+# que consistan en un ï¿½nico archivo fuente. Si se quieren compilar programas
+# mï¿½s complejos, se deben agregar reglas adecuadas.
 
 %.o: %.c
 	@echo ":: Compiling $$(tput bold)$@$$(tput sgr0)"
