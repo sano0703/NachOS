@@ -47,7 +47,7 @@ clean:
 	@$(RM) *.o *.coff $(PROGRAMS) || true
 	@$(RM) SWAP.* || true
 
-start.o: start.s ../userprog/syscall.h lib.c ../userprog/lib.h
+start.o: start.s ../userprog/syscall.h
 	@echo ":: Compiling $$(tput bold)$@$$(tput sgr0)"
 	@$(CPP) $(CPPFLAGS) $< >strt.s
 	@$(AS) $(ASFLAGS) -o $@ strt.s
