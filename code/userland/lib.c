@@ -12,11 +12,12 @@ strlen(const char *s) {
     return n;
 }
 
-void
+int
 puts(const char* s) {
-    if(!s) return;
+    if(!s) return -1;
     Write(s, strlen(s), CONSOLE_OUTPUT);
     Write("\n", 1, CONSOLE_OUTPUT);
+    return 0;
 }
 
 void
@@ -40,6 +41,7 @@ itoa(int n, char *str) {
         int digit = n % 10;
         n = n / 10;
         str[i] = '0' + digit;
+        i++;
     }
 
     if (sign) {
@@ -50,9 +52,9 @@ itoa(int n, char *str) {
     str[i] = '\0';
 
     int len = i;
-    for (int j=0; j< len/2; j++) {
+    for (int j = 0; j < len/2; j++) {
         char temp = str[j];
         str[j] = str[len - 1 - j];
-        str[len - 1 - j] = str[j];
+        str[len - 1 - j] = temp;
     }
 }

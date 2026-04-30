@@ -35,7 +35,7 @@ INCLUDE_DIRS = -I../userprog -I../threads
 CFLAGS       = -std=c99 -G 0 -c $(INCLUDE_DIRS) -mips1 -mfp32 \
                -nostdlib -nostartfiles -nodefaultlibs -fno-pic -mno-abicalls
 
-PROGRAMS = echo filetest halt matmult shell sort tinyshell touch
+PROGRAMS = echo filetest halt matmult shell sort tinyshell touch cat cp
 
 
 .PHONY: all clean
@@ -47,7 +47,7 @@ clean:
 	@$(RM) *.o *.coff $(PROGRAMS) || true
 	@$(RM) SWAP.* || true
 
-start.o: start.s ../userprog/syscall.h lib.c lib.h
+start.o: start.s ../userprog/syscall.h lib.c ../userprog/lib.h
 	@echo ":: Compiling $$(tput bold)$@$$(tput sgr0)"
 	@$(CPP) $(CPPFLAGS) $< >strt.s
 	@$(AS) $(ASFLAGS) -o $@ strt.s

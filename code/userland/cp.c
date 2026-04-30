@@ -1,6 +1,5 @@
 #include "syscall.h"
-
-void puts(const char* s);
+#include "lib.h"
 
 int main(int argc, char** argv) {
     OpenFileId origen;
