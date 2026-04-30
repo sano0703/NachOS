@@ -27,14 +27,28 @@
 #include "filesys/directory_entry.hh"
 #include "threads/system.hh"
 #include "filesys/file_system.hh"
+#include "args.hh"
 
 #include <stdio.h>
 
 void
-launchProcess(void *arg) {
+launchProcess(void *args) {
 
     currentThread->space->InitRegisters();  // Set the initial register values.
     currentThread->space->RestoreState();   // Load page table register.
+
+    if ((char**)args) {
+
+        unsigned c = WriteArgs((char**)args);
+
+        int sp = machine->ReadRegister(STACK_REG);
+
+        machine->WriteRegister(4, c);
+        machine->WriteRegister(5, sp);
+
+        machine->WriteRegister(STACK_REG, sp - 24);
+
+    }
 
     machine->Run();  // Jump to the user progam.
     ASSERT(false);   // `machine->Run` never returns; the address space
@@ -389,6 +403,52 @@ SyscallHandler(ExceptionType _et)
             
             int spaceId = currentThread->GetChildProcessTable()->Add(space);
             child_process->Fork(launchProcess, nullptr);
+
+            machine->WriteRegister(2, spaceId);
+
+            break;
+        }
+
+        case SC_EXEC2: {
+            int filenameAddr = machine->ReadRegister(4);
+            int argvAddress = machine->ReadRegister(5);
+
+            if (!filenameAddr) {
+                DEBUG('e', "Error: address to filename string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char *filename = new char[FILE_NAME_MAX_LEN + 1];
+            if (!ReadStringFromUser(filenameAddr, filename, sizeof filename)) {
+                DEBUG('e', "Error: filename string too long (maximum is %u bytes).\n", FILE_NAME_MAX_LEN);
+                delete [] filename;
+                machine->WriteRegister(2, -1);
+                break;
+            }            
+
+            Thread *child_process = new Thread("", true); // ver si le ponemos la prioridad del padre
+
+            OpenFile *executable = fileSystem->Open(filename);
+            if (!executable) {
+                DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
+                delete [] filename;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            delete [] filename;
+
+            AddressSpace *space = new AddressSpace(executable, child_process);
+            child_process->space = space;
+
+            delete executable;
+
+            char **args = nullptr;
+            if (argvAddress) args = SaveArgs(argvAddress);
+            
+            int spaceId = currentThread->GetChildProcessTable()->Add(space);
+            child_process->Fork(launchProcess, args);
 
             machine->WriteRegister(2, spaceId);
 

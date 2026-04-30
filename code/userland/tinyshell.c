@@ -21,8 +21,9 @@ main(void)
         buffer[--i] = '\0';
 
         if (i > 0) {
-            newProc = Exec(buffer);
-            Join(newProc);
+            if (buffer[0] == '&') newProc = Exec(buffer+1);
+            if (buffer[0] != '&') newProc = Exec(buffer);
+            if (buffer[0] != '&') Join(newProc);
         }
     }
 
