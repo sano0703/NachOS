@@ -4,7 +4,6 @@
 int main(int argc, char** argv) {
     OpenFileId origen;
     OpenFileId destino;
-    char buff[1];
 
     if (argc != 3) {
         puts("Error: La cantidad de argumentos debe ser 2.\n");
@@ -30,8 +29,12 @@ int main(int argc, char** argv) {
         Exit(1);
     }
 
-    while (Read(buff, 1, origen) > 0) {
-        Write(buff, 1, destino);
+    char buffer[64];
+
+    int bytes_read = 0;
+
+    while ((bytes_read = Read(buffer, sizeof(buffer), origen)) > 0) {
+        Write(buffer, bytes_read, destino);
     }
 
     Close(origen); 

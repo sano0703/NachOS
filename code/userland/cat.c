@@ -22,10 +22,10 @@ int main(int argc, char **argv) {
 
         char buffer[64];
 
-        int bytes_readed = 0;
+        int bytes_read = 0;
 
-        while ((bytes_readed = Read(buffer, sizeof(buffer), fd))) {
-            Write(buffer, bytes_readed, output);
+        while ((bytes_read = Read(buffer, sizeof(buffer), fd)) > 0) {
+            Write(buffer, bytes_read, output);
         }
 
         Close(fd);
