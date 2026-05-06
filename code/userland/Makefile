@@ -62,7 +62,7 @@ start.o: start.s ../userprog/syscall.h
 	@echo ":: Compiling $$(tput bold)$@$$(tput sgr0)"
 	@$(CC) $(CFLAGS) -c $^
 
-$(PROGRAMS): %: %.o start.o
+$(PROGRAMS): %: %.o start.o lib.o
 	@echo ":: Linking and converting $$(tput bold)$@$$(tput sgr0)"
-	@$(LD) $(LDFLAGS) start.o $*.o -o $*.coff
+	@$(LD) $(LDFLAGS) start.o lib.o $*.o -o $*.coff
 	@../bin/coff2noff $*.coff $@
