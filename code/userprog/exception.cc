@@ -382,7 +382,7 @@ SyscallHandler(ExceptionType _et)
                 break;
             }            
 
-            Thread *child_process = new Thread("", true); // ver si le ponemos la prioridad del padre
+            Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
 
             OpenFile *executable = fileSystem->Open(filename);
             if (!executable) {

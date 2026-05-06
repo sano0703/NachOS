@@ -15,8 +15,8 @@ int main(int argc, char **argv) {
 
         if ((fd = Open(argv[i])) < 0) {
             char msg[] = "No se pudo abrir el archivo: ";
-            Write(msg, sizeof(msg), output);
-            Write(argv[i], strlen(argv[i]), output);
+            puts("No se pudo abrir el archivo: ");
+            puts(argv[i]);
             continue;
         }
 
@@ -30,7 +30,7 @@ int main(int argc, char **argv) {
 
         Close(fd);
 
-        Write("\n", 1, output);
+        puts("");
 
     }
 
