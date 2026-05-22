@@ -29,6 +29,7 @@ Interrupt *interrupt;         ///< Interrupt status.
 Statistics *stats;            ///< Performance metrics.
 Timer *timer;                 ///< The hardware timer device, for invoking
                               ///< context switches.
+unsigned numAliveThreads = 0;
 
 #ifdef FILESYS_NEEDED
 FileSystem *fileSystem;

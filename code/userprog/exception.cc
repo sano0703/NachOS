@@ -363,6 +363,7 @@ SyscallHandler(ExceptionType _et)
             int s = machine->ReadRegister(4);
             currentThread->space->FreePhysPages();
             currentThread->SetExitStatus(s);
+            if (numAliveThreads < 2) interrupt->Halt();
             currentThread->Finish();
             break;
         }
