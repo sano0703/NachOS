@@ -124,7 +124,7 @@ main(void)
         // Comment and uncomment according to whether command line arguments
         // are given in the system call or not.
         //const SpaceId newProc = Exec(line);
-        const SpaceId newProc = Exec2(line, argv);
+        const SpaceId newProc = Exec2((parallel) ? line + 1 : line, argv);
 
         // TODO: check for errors when calling `Exec`; this depends on how
         //       errors are reported.
