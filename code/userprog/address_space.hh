@@ -49,6 +49,7 @@ public:
     void RestoreState();
     void FreePhysPages();
     Thread *GetOwner() const;
+    unsigned GetVpn() const;
 
 private:
 

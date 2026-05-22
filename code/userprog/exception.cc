@@ -29,6 +29,8 @@
 #include "filesys/file_system.hh"
 #include "args.hh"
 
+unsigned nextTLBindexToUse = 0;
+
 #include <stdio.h>
 
 void
@@ -480,6 +482,32 @@ SyscallHandler(ExceptionType _et)
     IncrementPC();
 }
 
+static void
+PageFaultHandler(ExceptionType _et) {
+    #ifdef USE_TLB
+    int badAddr = machine->ReadRegister(BAD_VADDR_REG);
+    unsigned vpn = currentThread->space->GetVpn(badAddr);
+    TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
+    if(entryTemp.valid) {
+        currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty
+        currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use
+        currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly
+    }
+    entryTemp.virtualPage = vpn;
+    entryTemp.physicalPage = currentThread->space->pageTable[vpn].physicalPage;
+    entryTemp.dirty = currentThread->space->pageTable[vpn].dirty;
+    entryTemp.use = currentThread->space->pageTable[vpn].use;
+    entryTemp.readOnly = currentThread->space->pageTable[vpn].readOnly;
+    entryTemp.valid = currentThread->space->pageTable[vpn].valid;
+
+    nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE;
+    #else
+    DefaultHandler(_et);
+    #endif
+
+
+}
+
 
 /// By default, only system calls have their own handler.  All other
 /// exception types are assigned the default handler.
@@ -488,7 +516,7 @@ SetExceptionHandlers()
 {
     machine->SetHandler(NO_EXCEPTION,            &DefaultHandler);
     machine->SetHandler(SYSCALL_EXCEPTION,       &SyscallHandler);
-    machine->SetHandler(PAGE_FAULT_EXCEPTION,    &DefaultHandler);
+    machine->SetHandler(PAGE_FAULT_EXCEPTION,    &PageFaultHandler);
     machine->SetHandler(READ_ONLY_EXCEPTION,     &DefaultHandler);
     machine->SetHandler(BUS_ERROR_EXCEPTION,     &DefaultHandler);
     machine->SetHandler(ADDRESS_ERROR_EXCEPTION, &DefaultHandler);

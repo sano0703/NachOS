@@ -194,3 +194,8 @@ Thread *
 AddressSpace::GetOwner() const {
     return owner;
 }
+
+unsigned
+AddressSpace::GetVpn(unsigned addr) const {
+    return addr / PAGE_SIZE;
+}
