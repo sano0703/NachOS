@@ -31,6 +31,7 @@
 #include "mmu.hh"
 #include "machine.hh"
 #include "endianness.hh"
+#include "threads/system.hh"
 
 #include <stdio.h>
 extern Machine* machine;
@@ -185,6 +186,7 @@ MMU::RetrievePageEntry(unsigned vpn, TranslationEntry **entry) const
             DEBUG_CONT('a', "virtual page # %u too large for"
                             " page table size %u!\n",
                        vpn, pageTableSize);
+            stats->numPageFaults++;
             return PAGE_FAULT_EXCEPTION;
         }
 
@@ -199,9 +201,12 @@ MMU::RetrievePageEntry(unsigned vpn, TranslationEntry **entry) const
             TranslationEntry *e = &tlb[i];
             if (e->valid && e->virtualPage == vpn) {
                 *entry = e;  // FOUND!
+                stats->numTlbHits++;
                 return NO_EXCEPTION;
             }
         }
+
+        stats->numPageFaults++;
 
         // Not found.
         DEBUG_CONT('a', "no valid TLB entry found for this virtual page!\n");
