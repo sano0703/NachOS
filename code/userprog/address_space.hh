@@ -49,7 +49,9 @@ public:
     void RestoreState();
     void FreePhysPages();
     Thread *GetOwner() const;
-    unsigned GetVpn() const;
+    unsigned GetVpn(unsigned addr) const;
+    void SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly);
+    TranslationEntry GetPageEntry(unsigned virtualPage);
 
 private:
 

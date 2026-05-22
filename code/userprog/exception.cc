@@ -486,19 +486,20 @@ static void
 PageFaultHandler(ExceptionType _et) {
     #ifdef USE_TLB
     int badAddr = machine->ReadRegister(BAD_VADDR_REG);
-    unsigned vpn = currentThread->space->GetVpn(badAddr);
+    unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
     TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
     if(entryTemp.valid) {
-        currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty
-        currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use
-        currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly
+        currentThread->space->SavePageEntryState(vpn, entryTemp.dirty, entryTemp.use, entryTemp.readOnly);
     }
-    entryTemp.virtualPage = vpn;
-    entryTemp.physicalPage = currentThread->space->pageTable[vpn].physicalPage;
-    entryTemp.dirty = currentThread->space->pageTable[vpn].dirty;
-    entryTemp.use = currentThread->space->pageTable[vpn].use;
-    entryTemp.readOnly = currentThread->space->pageTable[vpn].readOnly;
-    entryTemp.valid = currentThread->space->pageTable[vpn].valid;
+
+    TranslationEntry t = currentThread->space->GetPageEntry(vpn);
+
+    entryTemp.virtualPage = t.virtualPage;
+    entryTemp.physicalPage = t.physicalPage;
+    entryTemp.dirty = t.dirty;
+    entryTemp.use = t.use;
+    entryTemp.readOnly = t.readOnly;
+    entryTemp.valid = t.valid;
 
     nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE;
     #else

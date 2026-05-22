@@ -154,12 +154,12 @@ void
 AddressSpace::SaveState()
 {
     #ifdef USE_TLB
-    for(int i=0; i<TLB_SIZE; i++) {
+    for(unsigned int i=0; i<TLB_SIZE; i++) {
         TranslationEntry entryTemp = machine->GetMMU()->tlb[i];
         if (entryTemp.valid) {
-            currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty
-            currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use
-            currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly
+            currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty;
+            currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use;
+            currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly;
         }
     }
     #endif
@@ -173,7 +173,7 @@ void
 AddressSpace::RestoreState()
 {
     #ifdef USE_TLB
-    for(int i=0; i<TLB_SIZE; i++) {
+    for(unsigned int i=0; i<TLB_SIZE; i++) {
         machine->GetMMU()->tlb[i].valid = false;
     }
     #else
@@ -198,4 +198,26 @@ AddressSpace::GetOwner() const {
 unsigned
 AddressSpace::GetVpn(unsigned addr) const {
     return addr / PAGE_SIZE;
+}
+
+void 
+AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly) {
+    pageTable[virtualPage].dirty = dirty;
+    pageTable[virtualPage].use = use;
+    pageTable[virtualPage].readOnly = readOnly;
+}
+
+
+TranslationEntry 
+AddressSpace::GetPageEntry(unsigned virtualPage) {
+
+    TranslationEntry t;
+    t.virtualPage = pageTable[virtualPage].virtualPage;
+    t.physicalPage = pageTable[virtualPage].physicalPage;
+    t.dirty = pageTable[virtualPage].dirty;
+    t.use = pageTable[virtualPage].use;
+    t.readOnly = pageTable[virtualPage].readOnly;
+    t.valid = pageTable[virtualPage].valid;
+
+    return t;
 }
