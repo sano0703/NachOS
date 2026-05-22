@@ -10,6 +10,10 @@
 #include "executable.hh"
 #include "threads/system.hh"
 
+#ifdef USE_TLB
+#include "machine/mmu.hh"
+#endif
+
 #include <string.h>
 #include <cstdio>
 
@@ -148,7 +152,18 @@ AddressSpace::InitRegisters()
 /// For now, nothing!
 void
 AddressSpace::SaveState()
-{}
+{
+    #ifdef USE_TLB
+    for(int i=0; i<TLB_SIZE; i++) {
+        TranslationEntry entryTemp = machine->GetMMU()->tlb[i];
+        if (entryTemp.valid) {
+            currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty
+            currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use
+            currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly
+        }
+    }
+    #endif
+}
 
 /// On a context switch, restore the machine state so that this address space
 /// can run.
@@ -157,8 +172,14 @@ AddressSpace::SaveState()
 void
 AddressSpace::RestoreState()
 {
+    #ifdef USE_TLB
+    for(int i=0; i<TLB_SIZE; i++) {
+        machine->GetMMU()->tlb[i].valid = false;
+    }
+    #else
     machine->GetMMU()->pageTable     = pageTable;
     machine->GetMMU()->pageTableSize = numPages;
+    #endif
 }
 
 void

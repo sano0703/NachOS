@@ -7,6 +7,30 @@
 #include "lib/utility.hh"
 #include "threads/system.hh"
 
+#define MAX_ATTEMPTS 5
+
+
+bool SafeWriteMem(unsigned addr, unsigned size, int value){
+    bool succed = false;
+    for(int i=0; i<MAX_ATTEMPTS; i++){
+        if(machine->WriteMem(addr, size, value)) {
+            succed = true;
+            break;
+        }
+    }
+    return succed;
+}
+
+bool SafeReadMem(unsigned addr, unsigned size, int *value){
+    bool succed = false;
+    for(int i=0; i<MAX_ATTEMPTS; i++){
+        if(machine->ReadMem(addr, size, value)) {
+            succed = true;
+            break;
+        }
+    }
+    return succed;
+}
 
 void ReadBufferFromUser(int userAddress, char *outBuffer,
                         unsigned byteCount)
@@ -17,7 +41,7 @@ void ReadBufferFromUser(int userAddress, char *outBuffer,
 
     for (unsigned i = 0; i < byteCount; i++) {
         int temp;
-        ASSERT(machine->ReadMem(userAddress++, 1, &temp));
+        ASSERT(SafeReadMem(userAddress++, 1, &temp));
         *outBuffer++ = (unsigned char) temp;
     }
 }
@@ -33,7 +57,7 @@ bool ReadStringFromUser(int userAddress, char *outString,
     do {
         int temp;
         count++;
-        ASSERT(machine->ReadMem(userAddress++, 1, &temp));
+        ASSERT(SafeReadMem(userAddress++, 1, &temp));
         *outString = (unsigned char) temp;
     } while (*outString++ != '\0' && count < maxByteCount);
 
@@ -49,7 +73,7 @@ void WriteBufferToUser(const char *buffer, int userAddress,
 
     for (unsigned i = 0; i < byteCount; i++) {
         int temp = buffer[i];
-        ASSERT(machine->WriteMem(userAddress++, 1, temp));
+        ASSERT(SafeWriteMem(userAddress++, 1, temp));
     }
 }
 
@@ -61,8 +85,8 @@ void WriteStringToUser(const char *string, int userAddress)
     int i = 0;
     do {
         int temp = string[i];
-        ASSERT(machine->WriteMem(userAddress++, 1, temp));
+        ASSERT(SafeWriteMem(userAddress++, 1, temp));
         i++;
     } while (string[i] != '\0');
-    ASSERT(machine->WriteMem(userAddress, 1, string[i]));
+    ASSERT(SafeWriteMem(userAddress, 1, string[i]));
 }

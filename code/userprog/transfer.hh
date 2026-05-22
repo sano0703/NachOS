@@ -22,5 +22,8 @@ void WriteBufferToUser(const char *buffer, int userAddress,
 /// Copy a C string from host to virtual machine.
 void WriteStringToUser(const char *string, int userAddress);
 
+bool SafeWriteMem(unsigned addr, unsigned size, int value);
+
+bool SafeReadMem(unsigned addr, unsigned size, int *value);
 
 #endif
