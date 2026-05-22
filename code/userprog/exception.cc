@@ -489,17 +489,12 @@ PageFaultHandler(ExceptionType _et) {
     unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
     TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
     if(entryTemp.valid) {
-        currentThread->space->SavePageEntryState(vpn, entryTemp.dirty, entryTemp.use, entryTemp.readOnly);
+        currentThread->space->SavePageEntryState(entryTemp.virtualPage, entryTemp.dirty, entryTemp.use, entryTemp.readOnly);
     }
 
     TranslationEntry t = currentThread->space->GetPageEntry(vpn);
 
-    entryTemp.virtualPage = t.virtualPage;
-    entryTemp.physicalPage = t.physicalPage;
-    entryTemp.dirty = t.dirty;
-    entryTemp.use = t.use;
-    entryTemp.readOnly = t.readOnly;
-    entryTemp.valid = t.valid;
+    machine->GetMMU()->tlb[nextTLBindexToUse] = t;
 
     nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE;
     #else
