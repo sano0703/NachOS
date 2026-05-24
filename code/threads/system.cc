@@ -41,8 +41,14 @@ SynchDisk *synchDisk;
 
 #ifdef USER_PROGRAM  // Requires either *FILESYS* or *FILESYS_STUB*.
 Machine *machine;  ///< User program memory and registers.
-Bitmap *freeMemoryMap;
 SynchConsole *synchConsole;
+
+#ifdef SWAP
+CoreMap *freeMemoryMap;
+#else
+Bitmap *freeMemoryMap;
+#endif
+
 #endif
 
 // External definition, to allow us to take a pointer to this function.
@@ -195,8 +201,14 @@ Initialize(int argc, char **argv)
     Debugger *d = debugUserProg ? new Debugger : nullptr;
     
     machine = new Machine(d, numPhysicalPages);  // This must come first.
-    freeMemoryMap = new Bitmap(numPhysicalPages);
     synchConsole = new SynchConsole();
+    
+    #ifdef SWAP
+    freeMemoryMap = new CoreMap(numPhysicalPages);
+    #else
+    freeMemoryMap = new Bitmap(numPhysicalPages);
+    #endif
+        
     SetExceptionHandlers();
 #endif
 
@@ -218,8 +230,13 @@ Cleanup()
 
 #ifdef USER_PROGRAM
     delete machine;
-    delete freeMemoryMap;
     delete synchConsole;
+
+    #ifdef SWAP
+    delete freeMemoryMap;
+    #else
+    delete freeMemoryMap;
+    #endif
 #endif
 
 #ifdef FILESYS_NEEDED

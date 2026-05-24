@@ -84,6 +84,7 @@ THREAD_SRC = threads/main.cc                  \
 USERPROG_HDR = userprog/synch_console.hh            \
                userprog/address_space.hh            \
                userprog/args.hh                     \
+               userprog/coremap.hh                  \
                userprog/debugger.hh                 \
                userprog/debugger_command_manager.hh \
                userprog/executable.hh               \
@@ -102,6 +103,7 @@ USERPROG_HDR = userprog/synch_console.hh            \
 USERPROG_SRC = userprog/synch_console.cc            \
                userprog/address_space.cc            \
                userprog/args.cc                     \
+               userprog/coremap.cc                  \
                userprog/debugger.cc                 \
                userprog/debugger_command_manager.cc \
                userprog/executable.cc               \

@@ -39,9 +39,13 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
     numPages = DivRoundUp(size, PAGE_SIZE);
     size = numPages * PAGE_SIZE;
 
+    #ifndef SWAP
     ASSERT(numPages <= freeMemoryMap->CountClear());
       // Check we are not trying to run anything too big -- at least until we
       // have virtual memory.
+    #endif
+
+
 
     DEBUG('a', "Initializing address space, num pages %u, size %u\n",
           numPages, size);
