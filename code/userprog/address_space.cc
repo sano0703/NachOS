@@ -7,7 +7,6 @@
 
 
 #include "address_space.hh"
-#include "executable.hh"
 #include "threads/system.hh"
 
 #ifdef USE_TLB
@@ -29,12 +28,12 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
 
     owner = _owner;
 
-    Executable exe (executable_file);
-    ASSERT(exe.CheckMagic());
+    exe = new Executable(executable_file);
+    ASSERT(exe->CheckMagic());
 
     // How big is address space?
 
-    unsigned size = exe.GetSize() + USER_STACK_SIZE;
+    unsigned size = exe->GetSize() + USER_STACK_SIZE;
       // We need to increase the size to leave room for the stack.
     numPages = DivRoundUp(size, PAGE_SIZE);
     size = numPages * PAGE_SIZE;
@@ -45,16 +44,17 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
       // have virtual memory.
     #endif
 
-
-
     DEBUG('a', "Initializing address space, num pages %u, size %u\n",
           numPages, size);
-
-    char *mainMemory = machine->mainMemory;
 
     // First, set up the translation.
 
     pageTable = new TranslationEntry[numPages];
+
+    #ifndef DEMAND_LOADING
+
+    char *mainMemory = machine->mainMemory;
+
     for (unsigned i = 0; i < numPages; i++) {
         pageTable[i].virtualPage  = i;
         pageTable[i].physicalPage = freeMemoryMap->Find();
@@ -70,11 +70,11 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
     }
 
     // Then, copy in the code and data segments into memory.
-    uint32_t codeSize = exe.GetCodeSize();
-    uint32_t initDataSize = exe.GetInitDataSize();
+    uint32_t codeSize = exe->GetCodeSize();
+    uint32_t initDataSize = exe->GetInitDataSize();
 
     if (codeSize > 0) {
-        uint32_t virtualAddr = exe.GetCodeAddr();
+        uint32_t virtualAddr = exe->GetCodeAddr();
         DEBUG('a', "Initializing code segment, at 0x%X, size %u\n", virtualAddr, codeSize);
         uint32_t sizeLeft = codeSize;
         uint32_t exeOffset = 0;
@@ -86,7 +86,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
             unsigned offset = (unsigned) virtualAddr % PAGE_SIZE;
             uint32_t bytesToCopy = PAGE_SIZE - offset;
             if(sizeLeft < bytesToCopy) bytesToCopy = sizeLeft;
-            exe.ReadCodeBlock(&mainMemory[(pageTable[vpn].physicalPage * PAGE_SIZE) + offset], bytesToCopy, exeOffset);
+            exe->ReadCodeBlock(&mainMemory[(pageTable[vpn].physicalPage * PAGE_SIZE) + offset], bytesToCopy, exeOffset);
             virtualAddr += bytesToCopy;
             exeOffset += bytesToCopy;
             sizeLeft -= bytesToCopy;
@@ -94,7 +94,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
     }
         
     if (initDataSize > 0) {
-        uint32_t virtualAddr = exe.GetInitDataAddr();
+        uint32_t virtualAddr = exe->GetInitDataAddr();
         DEBUG('a', "Initializing data segment, at 0x%X, size %u\n", virtualAddr, initDataSize);        
         uint32_t sizeLeft = initDataSize;
         uint32_t exeOffset = 0;
@@ -106,12 +106,25 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
             unsigned offset = (unsigned) virtualAddr % PAGE_SIZE;
             uint32_t bytesToCopy = PAGE_SIZE - offset;
             if(sizeLeft < bytesToCopy) bytesToCopy = sizeLeft;
-            exe.ReadDataBlock(&mainMemory[(pageTable[vpn].physicalPage * PAGE_SIZE) + offset], bytesToCopy, exeOffset);
+            exe->ReadDataBlock(&mainMemory[(pageTable[vpn].physicalPage * PAGE_SIZE) + offset], bytesToCopy, exeOffset);
             virtualAddr += bytesToCopy;
             exeOffset += bytesToCopy;
             sizeLeft -= bytesToCopy;
         }
     }
+
+    #else
+
+    for (unsigned i = 0; i < numPages; i++) {
+        pageTable[i].virtualPage  = i;
+        pageTable[i].physicalPage = 0xFFFFFFFF;
+        pageTable[i].valid        = false;
+        pageTable[i].use          = false;
+        pageTable[i].dirty        = false;
+        pageTable[i].readOnly     = false;
+    }
+
+    #endif
 }
 
 /// Deallocate an address space.
@@ -119,6 +132,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
 /// Nothing for now!
 AddressSpace::~AddressSpace()
 {
+    delete exe;
     delete [] pageTable;
 }
 
@@ -204,6 +218,11 @@ AddressSpace::GetVpn(unsigned addr) const {
     return addr / PAGE_SIZE;
 }
 
+unsigned
+AddressSpace::GetOffset(unsigned addr) const {
+    return addr % PAGE_SIZE;
+}
+
 void 
 AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly) {
     pageTable[virtualPage].dirty = dirty;
@@ -224,4 +243,14 @@ AddressSpace::GetPageEntry(unsigned virtualPage) {
     t.valid = pageTable[virtualPage].valid;
 
     return t;
+}
+
+void 
+AddressSpace::SetPageEntry(TranslationEntry e) {
+    pageTable[e.virtualPage] = e;
+}
+
+Executable *
+AddressSpace::GetExe() const {
+    return exe;
 }

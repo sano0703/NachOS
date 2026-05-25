@@ -28,6 +28,8 @@
 #include "threads/system.hh"
 #include "filesys/file_system.hh"
 #include "args.hh"
+#include "executable.hh"
+#include <string.h>
 
 unsigned nextTLBindexToUse = 0;
 
@@ -494,6 +496,67 @@ PageFaultHandler(ExceptionType _et) {
     }
 
     TranslationEntry t = currentThread->space->GetPageEntry(vpn);
+
+    #ifdef DEMAND_LOADING
+
+    char *mainMemory = machine->mainMemory;
+
+    if (t.physicalPage == 0xFFFFFFFF) {
+        t.physicalPage = freeMemoryMap->Find();
+        t.valid = true;
+        memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
+        unsigned bytesWrited = 0;
+        Executable *exe = currentThread->space->GetExe();
+        uint32_t codeSize = exe->GetCodeSize();
+        uint32_t initDataSize = exe->GetInitDataSize();
+
+        if ((uint32_t)badAddr < codeSize) {
+            // en esta pagina virtual (vpn) hay al menos un byte del segmento de codigo que tengo que escribir
+            uint32_t sizeLeft = codeSize - vpn * PAGE_SIZE; // a codeSize le resto los bytes de las paginas anteriores
+                                                            // con esto ya contemplo los bytes del segmento de codigo que ya están antes. 
+
+            ASSERT(sizeLeft > 0);
+
+            uint32_t bytesToCopy = sizeLeft;
+            if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
+            exe->ReadCodeBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, vpn * PAGE_SIZE);
+
+            bytesWrited += bytesToCopy;
+
+            // Si bytesWrited < PAGE_SIZE, entonces ya escribi el ultimo bloque del segmento de codigo
+            // y entonces tengo que escribir en lo que resta de la pagina el comienzo del segmento de datos.
+            if (bytesWrited < PAGE_SIZE) {
+                uint32_t virtualAddr = exe->GetInitDataAddr();
+                ASSERT(currentThread->space->GetVpn(virtualAddr) == vpn);
+                bytesToCopy = initDataSize;
+                if(bytesToCopy > (PAGE_SIZE - bytesWrited)) bytesToCopy = PAGE_SIZE - bytesWrited;
+                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + bytesWrited], bytesToCopy, 0);
+                bytesWrited += bytesToCopy;
+            }
+
+        }
+        if ((uint32_t)badAddr >= codeSize && (uint32_t)badAddr < codeSize + initDataSize) {
+            // en esta pagina virtual (vpn) hay al menos un byte del segmento de datos inicializados que tengo que escribir
+            uint32_t sizeLeft = initDataSize - (vpn * PAGE_SIZE - codeSize); // a initDataSize le resto los bytes de las paginas anteriores que corresponden al segmento de datos
+                                                                             // con esto ya contemplo los bytes del segmento de datos que ya están antes.
+            ASSERT(sizeLeft > 0);
+            uint32_t bytesToCopy = sizeLeft;
+            if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
+            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (vpn * PAGE_SIZE - codeSize)); // (vpn * PAGE_SIZE) me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
+            bytesWrited += bytesToCopy;
+        }
+        if ((uint32_t)badAddr >= codeSize + initDataSize) {
+            // segmento de stack
+            // ya reclame el marco y lo inicialice en 0, solo falta asignarlo a la tabla de paginas y a la tlb.
+            // no hay que hacer nada mas
+        }
+
+        // setear la pagina reclamada en la tabla de paginas del address space
+        currentThread->space->SetPageEntry(t);
+
+    }
+
+    #endif
 
     machine->GetMMU()->tlb[nextTLBindexToUse] = t;
 

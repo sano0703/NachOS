@@ -16,6 +16,7 @@
 
 #include "filesys/file_system.hh"
 #include "machine/translation_entry.hh"
+#include "executable.hh"
 
 class Thread;
 
@@ -50,12 +51,17 @@ public:
     void FreePhysPages();
     Thread *GetOwner() const;
     unsigned GetVpn(unsigned addr) const;
+    unsigned GetOffset(unsigned addr) const;
     void SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly);
     TranslationEntry GetPageEntry(unsigned virtualPage);
+    void SetPageEntry(TranslationEntry e);
+    Executable *GetExe() const;
 
 private:
 
     Thread *owner;
+
+    Executable *exe;
 
     /// Assume linear page table translation for now!
     TranslationEntry *pageTable;
