@@ -445,7 +445,7 @@ SyscallHandler(ExceptionType _et)
             AddressSpace *space = new AddressSpace(executable, child_process);
             child_process->space = space;
 
-            delete executable;
+            //delete executable; // por ahora lo comentamos para que funcione demand loading
 
             char **args = nullptr;
             if (argvAddress) args = SaveArgs(argvAddress);
@@ -509,17 +509,18 @@ PageFaultHandler(ExceptionType _et) {
         Executable *exe = currentThread->space->GetExe();
         uint32_t codeSize = exe->GetCodeSize();
         uint32_t initDataSize = exe->GetInitDataSize();
+        uint32_t beginnig_of_page = vpn * PAGE_SIZE;
 
-        if ((uint32_t)badAddr < codeSize) {
+        if (beginnig_of_page < codeSize) {
             // en esta pagina virtual (vpn) hay al menos un byte del segmento de codigo que tengo que escribir
-            uint32_t sizeLeft = codeSize - vpn * PAGE_SIZE; // a codeSize le resto los bytes de las paginas anteriores
+            uint32_t sizeLeft = codeSize - beginnig_of_page; // a codeSize le resto los bytes de las paginas anteriores
                                                             // con esto ya contemplo los bytes del segmento de codigo que ya están antes. 
 
             ASSERT(sizeLeft > 0);
 
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
-            exe->ReadCodeBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, vpn * PAGE_SIZE);
+            exe->ReadCodeBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, beginnig_of_page);
 
             bytesWrited += bytesToCopy;
 
@@ -535,17 +536,17 @@ PageFaultHandler(ExceptionType _et) {
             }
 
         }
-        if ((uint32_t)badAddr >= codeSize && (uint32_t)badAddr < codeSize + initDataSize) {
+        if (beginnig_of_page >= codeSize && beginnig_of_page < codeSize + initDataSize) {
             // en esta pagina virtual (vpn) hay al menos un byte del segmento de datos inicializados que tengo que escribir
-            uint32_t sizeLeft = initDataSize - (vpn * PAGE_SIZE - codeSize); // a initDataSize le resto los bytes de las paginas anteriores que corresponden al segmento de datos
+            uint32_t sizeLeft = initDataSize - (beginnig_of_page - codeSize); // a initDataSize le resto los bytes de las paginas anteriores que corresponden al segmento de datos
                                                                              // con esto ya contemplo los bytes del segmento de datos que ya están antes.
             ASSERT(sizeLeft > 0);
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
-            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (vpn * PAGE_SIZE - codeSize)); // (vpn * PAGE_SIZE) me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
+            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - codeSize)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
             bytesWrited += bytesToCopy;
         }
-        if ((uint32_t)badAddr >= codeSize + initDataSize) {
+        if (beginnig_of_page >= codeSize + initDataSize) {
             // segmento de stack
             // ya reclame el marco y lo inicialice en 0, solo falta asignarlo a la tabla de paginas y a la tlb.
             // no hay que hacer nada mas

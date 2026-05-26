@@ -34,7 +34,7 @@ StartProcess(const char *filename)
     AddressSpace *space = new AddressSpace(executable, currentThread);
     currentThread->space = space;
 
-    delete executable;
+    // delete executable; // por ahora lo comentamos para que funcione demand loading
 
     space->InitRegisters();  // Set the initial register values.
     space->RestoreState();   // Load page table register.

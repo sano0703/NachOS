@@ -204,7 +204,7 @@ void
 AddressSpace::FreePhysPages()
 {
     for(unsigned i = 0; i < numPages; i++) {
-        freeMemoryMap->Clear(pageTable[i].physicalPage);
+        if (pageTable[i].valid) freeMemoryMap->Clear(pageTable[i].physicalPage);
     }
 }
 
