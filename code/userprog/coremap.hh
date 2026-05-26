@@ -20,6 +20,7 @@ public:
     void NewOwner(unsigned frame, AddressSpace* owner, unsigned vpn);
     AddressSpace *GetOwner(unsigned frame);
     unsigned GetVpn(unsigned frame);
+    unsigned GetnumFrames();
 
 private:
     CoreMapEntry *entries;

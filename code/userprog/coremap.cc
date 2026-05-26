@@ -55,3 +55,8 @@ CoreMap::GetVpn(unsigned frame) {
 
     return entries[frame].vpn;
 }
+
+unsigned 
+CoreMap::GetnumFrames() {
+    return numFrames;
+}

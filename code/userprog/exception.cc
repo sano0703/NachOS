@@ -30,6 +30,8 @@
 #include "args.hh"
 #include "executable.hh"
 #include <string.h>
+#include "stdlib.h"
+
 
 unsigned nextTLBindexToUse = 0;
 
@@ -584,3 +586,11 @@ SetExceptionHandlers()
     machine->SetHandler(OVERFLOW_EXCEPTION,      &DefaultHandler);
     machine->SetHandler(ILLEGAL_INSTR_EXCEPTION, &DefaultHandler);
 }
+
+#ifdef SWAP
+int
+PickVictim() {
+    srand(41324);
+    return (rand() % freeMemoryMap->GetnumFrames());
+}
+#endif

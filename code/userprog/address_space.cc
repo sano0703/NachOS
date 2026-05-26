@@ -129,6 +129,14 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     }
 
     #endif
+
+    #ifdef SWAP
+    char* pid = itoa(owner);
+    char* filename[strlen(pid)+6];
+    strcat(filename,"SWAP.");
+    strcat(filename, pid);
+    fileSystem->Create(filename, size);
+    #endif
 }
 
 /// Deallocate an address space.
