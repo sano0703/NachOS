@@ -15,6 +15,7 @@
 
 #include <string.h>
 #include <cstdio>
+#include <cstdlib>
 
 
 /// First, set up the translation from program memory to physical memory.
@@ -130,11 +131,9 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
 
     #ifdef SWAP
     SwappedPages = new Bitmap(numPages);
-    char* pid = itoa(owner);
-    char* filename[strlen(pid)+6];
-    strcat(filename,"SWAP.");
-    strcat(filename, pid);
-    fileSystem->Create(filename, size);
+    char fname[64];
+    sprintf(fname, "SWAP.%d", owner);
+    fileSystem->Create(fname, size);
     #endif
 
     #endif
@@ -150,10 +149,8 @@ AddressSpace::~AddressSpace()
     delete [] pageTable;
     #ifdef SWAP
     delete SwappedPages;
-    char* pid = itoa(owner);
-    char* filename[strlen(pid)+6];
-    strcat(filename,"SWAP.");
-    strcat(filename, pid);
+    char filename[64];
+    sprintf(filename, "SWAP.%d", owner);
     fileSystem->Remove(filename);
     #endif
 }
@@ -277,33 +274,3 @@ Executable *
 AddressSpace::GetExe() const {
     return exe;
 }
-
-#ifdef SWAP
-int
-PickVictim() {
-    srand(41324);
-    return (rand() % freeMemoryMap->GetnumFrames());
-}
-
-void
-SendPageToSwap(int victim) {
-    char* pid = itoa(freeMemoryMap->GetOwner(victim)->GetOwner());
-    char* filename[strlen(pid)+6];
-    strcat(filename,"SWAP.");
-    strcat(filename, pid);
-    char *mainMemory = machine->mainMemory;
-    TranslationEntry t = freeMemoryMap->GetOwner(victim)->GetPageEntry(freeMemoryMap->GetVpn(victim));
-
-    if(t.dirty) {
-        OpenFile* swapFile = fileSystem->Open(fileName);
-        swapFile->WriteAt(mainMemory[victim * PAGE_SIZE], PAGE_SIZE, freeMemoryMap->GetVpn(victim) * PAGE_SIZE);
-        freeMemoryMap->GetOwner(victim)->SwappedPages->Mark(freeMemoryMap->GetVpn(victim));
-        delete swapFile;
-    }
-    if(!freeMemoryMap->GetOwner(victim)->SwappedPages->Test(freeMemoryMap->GetVpn(victim))) t.physicalPage = 0xFFFFFFFF;
-
-    t.valid = false;
-    freeMemoryMap->GetOwner(victim)->GetOwner()->space->SetPageEntry(t);
-}
-
-#endif

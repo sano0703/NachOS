@@ -31,6 +31,35 @@
 #include "executable.hh"
 #include <string.h>
 #include "stdlib.h"
+#include <cstdio>
+
+#ifdef SWAP
+int
+PickVictim() {
+    srand(41324);
+    return (rand() % freeMemoryMap->GetnumFrames());
+}
+
+void
+SendPageToSwap(int victim) {
+    char filename[64];
+    sprintf(filename, "SWAP.%ld", (long int)freeMemoryMap->GetOwner(victim)->GetOwner());
+    char *mainMemory = machine->mainMemory;
+    TranslationEntry t = freeMemoryMap->GetOwner(victim)->GetPageEntry(freeMemoryMap->GetVpn(victim));
+
+    if(t.dirty) {
+        OpenFile* swapFile = fileSystem->Open(filename);
+        swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, freeMemoryMap->GetVpn(victim) * PAGE_SIZE);
+        freeMemoryMap->GetOwner(victim)->SwappedPages->Mark(freeMemoryMap->GetVpn(victim));
+        delete swapFile;
+    }
+    if(!freeMemoryMap->GetOwner(victim)->SwappedPages->Test(freeMemoryMap->GetVpn(victim))) t.physicalPage = 0xFFFFFFFF;
+
+    t.valid = false;
+    freeMemoryMap->GetOwner(victim)->GetOwner()->space->SetPageEntry(t);
+}
+
+#endif
 
 
 unsigned nextTLBindexToUse = 0;
@@ -579,8 +608,10 @@ PageFaultHandler(ExceptionType _et) {
             t.physicalPage = victim;
             freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
-        OpenFile* swapFile = fileSystem->Open(fileName);
-        swapFile->ReadAt(mainMemory[victim * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE);
+        char filename[64];
+        sprintf(filename, "SWAP.%ld", (long int)currentThread);
+        OpenFile* swapFile = fileSystem->Open(filename);
+        swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE);
         t.valid = true;
         t.dirty = false;
         delete swapFile;
