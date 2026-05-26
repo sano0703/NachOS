@@ -20,13 +20,17 @@
 /// First, set up the translation from program memory to physical memory.
 /// For now, this is really simple (1:1), since we are only uniprogramming,
 /// and we have a single unsegmented page table.
-AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
+AddressSpace::AddressSpace(const char *filename, Thread *_owner)
 {
-    ASSERT(executable_file != nullptr);
+    ASSERT(filename != nullptr);
 
     ASSERT(_owner != nullptr);
 
     owner = _owner;
+
+    executable_file = fileSystem->Open(filename);
+
+    ASSERT(executable_file != nullptr);
 
     exe = new Executable(executable_file);
     ASSERT(exe->CheckMagic());
@@ -133,6 +137,7 @@ AddressSpace::AddressSpace(OpenFile *executable_file, Thread *_owner)
 AddressSpace::~AddressSpace()
 {
     delete exe;
+    delete executable_file;
     delete [] pageTable;
 }
 

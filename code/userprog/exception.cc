@@ -389,7 +389,7 @@ SyscallHandler(ExceptionType _et)
 
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
 
-            OpenFile *executable = fileSystem->Open(filename);
+            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
             if (!executable) {
                 DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
                 delete [] filename;
@@ -397,12 +397,12 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            delete [] filename;
+            delete executable;
 
-            AddressSpace *space = new AddressSpace(executable, child_process);
+            AddressSpace *space = new AddressSpace(filename, child_process);
             child_process->space = space;
 
-            delete executable;
+            delete [] filename;
             
             int spaceId = currentThread->GetChildProcessTable()->Add(space);
             child_process->Fork(launchProcess, nullptr);
@@ -430,9 +430,9 @@ SyscallHandler(ExceptionType _et)
                 break;
             }            
 
-            Thread *child_process = new Thread("", true); // ver si le ponemos la prioridad del padre
+            Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
 
-            OpenFile *executable = fileSystem->Open(filename);
+            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
             if (!executable) {
                 DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
                 delete [] filename;
@@ -440,12 +440,12 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            delete [] filename;
+            delete executable;
 
-            AddressSpace *space = new AddressSpace(executable, child_process);
+            AddressSpace *space = new AddressSpace(filename, child_process);
             child_process->space = space;
 
-            //delete executable; // por ahora lo comentamos para que funcione demand loading
+            delete [] filename;
 
             char **args = nullptr;
             if (argvAddress) args = SaveArgs(argvAddress);
@@ -502,7 +502,7 @@ PageFaultHandler(ExceptionType _et) {
     char *mainMemory = machine->mainMemory;
 
     if (t.physicalPage == 0xFFFFFFFF) {
-        t.physicalPage = freeMemoryMap->Find();
+        t.physicalPage = freeMemoryMap->Find(); //chuequear que devolvio != de 0xFFFFFFFF o menor que 0
         t.valid = true;
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
         unsigned bytesWrited = 0;

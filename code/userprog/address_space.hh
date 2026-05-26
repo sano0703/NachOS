@@ -36,7 +36,7 @@ public:
     /// Parameters:
     /// * `executable_file` is the open file that corresponds to the
     ///   program; it contains the object code to load into memory.
-    AddressSpace(OpenFile *executable_file, Thread *owner);
+    AddressSpace(const char *filename, Thread *owner);
 
     /// De-allocate an address space.
     ~AddressSpace();
@@ -62,6 +62,7 @@ private:
     Thread *owner;
 
     Executable *exe;
+    OpenFile *executable_file;
 
     /// Assume linear page table translation for now!
     TranslationEntry *pageTable;

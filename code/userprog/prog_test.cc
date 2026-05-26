@@ -25,16 +25,8 @@ StartProcess(const char *filename)
 {
     ASSERT(filename != nullptr);
 
-    OpenFile *executable = fileSystem->Open(filename);
-    if (executable == nullptr) {
-        printf("Unable to open file %s\n", filename);
-        return;
-    }
-
-    AddressSpace *space = new AddressSpace(executable, currentThread);
+    AddressSpace *space = new AddressSpace(filename, currentThread);
     currentThread->space = space;
-
-    // delete executable; // por ahora lo comentamos para que funcione demand loading
 
     space->InitRegisters();  // Set the initial register values.
     space->RestoreState();   // Load page table register.
