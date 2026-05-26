@@ -17,6 +17,7 @@
 #include "filesys/file_system.hh"
 #include "machine/translation_entry.hh"
 #include "executable.hh"
+#include "lib/bitmap.hh"
 
 class Thread;
 
@@ -56,6 +57,8 @@ public:
     TranslationEntry GetPageEntry(unsigned virtualPage);
     void SetPageEntry(TranslationEntry e);
     Executable *GetExe() const;
+
+    Bitmap* SwappedPages;
 
 private:
 

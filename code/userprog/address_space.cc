@@ -128,14 +128,15 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
         pageTable[i].readOnly     = false;
     }
 
-    #endif
-
     #ifdef SWAP
+    SwappedPages = new Bitmap(numPages);
     char* pid = itoa(owner);
     char* filename[strlen(pid)+6];
     strcat(filename,"SWAP.");
     strcat(filename, pid);
     fileSystem->Create(filename, size);
+    #endif
+
     #endif
 }
 
@@ -147,6 +148,14 @@ AddressSpace::~AddressSpace()
     delete exe;
     delete executable_file;
     delete [] pageTable;
+    #ifdef SWAP
+    delete SwappedPages;
+    char* pid = itoa(owner);
+    char* filename[strlen(pid)+6];
+    strcat(filename,"SWAP.");
+    strcat(filename, pid);
+    fileSystem->Remove(filename);
+    #endif
 }
 
 /// Set the initial values for the user-level register set.
@@ -219,6 +228,7 @@ AddressSpace::FreePhysPages()
     for(unsigned i = 0; i < numPages; i++) {
         if (pageTable[i].valid) freeMemoryMap->Clear(pageTable[i].physicalPage);
     }
+
 }
 
 Thread *
@@ -267,3 +277,33 @@ Executable *
 AddressSpace::GetExe() const {
     return exe;
 }
+
+#ifdef SWAP
+int
+PickVictim() {
+    srand(41324);
+    return (rand() % freeMemoryMap->GetnumFrames());
+}
+
+void
+SendPageToSwap(int victim) {
+    char* pid = itoa(freeMemoryMap->GetOwner(victim)->GetOwner());
+    char* filename[strlen(pid)+6];
+    strcat(filename,"SWAP.");
+    strcat(filename, pid);
+    char *mainMemory = machine->mainMemory;
+    TranslationEntry t = freeMemoryMap->GetOwner(victim)->GetPageEntry(freeMemoryMap->GetVpn(victim));
+
+    if(t.dirty) {
+        OpenFile* swapFile = fileSystem->Open(fileName);
+        swapFile->WriteAt(mainMemory[victim * PAGE_SIZE], PAGE_SIZE, freeMemoryMap->GetVpn(victim) * PAGE_SIZE);
+        freeMemoryMap->GetOwner(victim)->SwappedPages->Mark(freeMemoryMap->GetVpn(victim));
+        delete swapFile;
+    }
+    if(!freeMemoryMap->GetOwner(victim)->SwappedPages->Test(freeMemoryMap->GetVpn(victim))) t.physicalPage = 0xFFFFFFFF;
+
+    t.valid = false;
+    freeMemoryMap->GetOwner(victim)->GetOwner()->space->SetPageEntry(t);
+}
+
+#endif

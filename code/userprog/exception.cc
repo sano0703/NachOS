@@ -504,7 +504,18 @@ PageFaultHandler(ExceptionType _et) {
     char *mainMemory = machine->mainMemory;
 
     if (t.physicalPage == 0xFFFFFFFF) {
-        t.physicalPage = freeMemoryMap->Find(); //chuequear que devolvio != de 0xFFFFFFFF o menor que 0
+        //lock
+        t.physicalPage = freeMemoryMap->Find();        //chuequear que devolvio != de 0xFFFFFFFF o menor que 0 
+
+        #ifdef SWAP
+        if(t.physicalPage == 0xFFFFFFFF) {
+            int victim = PickVictim();
+            SendPageToSwap(victim);
+            t.physicalPage = victim;
+            freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
+        }
+        #endif
+        //unlock
         t.valid = true;
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
         unsigned bytesWrited = 0;
@@ -558,6 +569,25 @@ PageFaultHandler(ExceptionType _et) {
         currentThread->space->SetPageEntry(t);
 
     }
+    #ifdef SWAP
+    if(t.physicalPage != 0xFFFFFFFF && !t.valid) {
+        //lock
+        t.physicalPage = freeMemoryMap->Find();
+        if(t.physicalPage == 0xFFFFFFFF) {
+            int victim = PickVictim();
+            SendPageToSwap(victim);
+            t.physicalPage = victim;
+            freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
+        }
+        OpenFile* swapFile = fileSystem->Open(fileName);
+        swapFile->ReadAt(mainMemory[victim * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE);
+        t.valid = true;
+        t.dirty = false;
+        delete swapFile;
+
+        //unlock
+    }
+    #endif
 
     #endif
 
@@ -587,10 +617,3 @@ SetExceptionHandlers()
     machine->SetHandler(ILLEGAL_INSTR_EXCEPTION, &DefaultHandler);
 }
 
-#ifdef SWAP
-int
-PickVictim() {
-    srand(41324);
-    return (rand() % freeMemoryMap->GetnumFrames());
-}
-#endif
