@@ -12,8 +12,10 @@
 #include "userprog/debugger.hh"
 #include "userprog/exception.hh"
 #include "userprog/synch_console.hh"
+
 #endif
 
+#include "threads/lock.hh"
 #include <stdlib.h>
 #include <string.h>
 
@@ -30,6 +32,7 @@ Statistics *stats;            ///< Performance metrics.
 Timer *timer;                 ///< The hardware timer device, for invoking
                               ///< context switches.
 unsigned numAliveThreads = 0;
+Lock *aliveThreadsLock;
 
 #ifdef FILESYS_NEEDED
 FileSystem *fileSystem;
@@ -42,6 +45,7 @@ SynchDisk *synchDisk;
 #ifdef USER_PROGRAM  // Requires either *FILESYS* or *FILESYS_STUB*.
 Machine *machine;  ///< User program memory and registers.
 SynchConsole *synchConsole;
+Lock *FreeMemoryMapLock;
 
 #ifdef SWAP
 CoreMap *freeMemoryMap;
@@ -196,12 +200,14 @@ Initialize(int argc, char **argv)
 
     interrupt->Enable();
     SystemDep::CallOnUserAbort(Cleanup);  // If user hits ctl-C...
+    aliveThreadsLock = new Lock("numALiveThreads Lock");
 
 #ifdef USER_PROGRAM
     Debugger *d = debugUserProg ? new Debugger : nullptr;
     
     machine = new Machine(d, numPhysicalPages);  // This must come first.
     synchConsole = new SynchConsole();
+    FreeMemoryMapLock = new Lock("FreeMemoryMap Lock");
     
     #ifdef SWAP
     freeMemoryMap = new CoreMap(numPhysicalPages);
@@ -231,6 +237,7 @@ Cleanup()
 #ifdef USER_PROGRAM
     delete machine;
     delete synchConsole;
+    delete FreeMemoryMapLock;
 
     #ifdef SWAP
     delete freeMemoryMap;
@@ -257,6 +264,7 @@ Cleanup()
     Thread *t = currentThread;
     currentThread = NULL;
     delete t; 
+    delete aliveThreadsLock;
 
     exit(0);
 }

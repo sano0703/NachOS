@@ -60,7 +60,9 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     childProcessTable = new Table<AddressSpace*>();
     exitStatus = 0;
 #endif
+    aliveThreadsLock->Acquire();
     numAliveThreads++;
+    aliveThreadsLock->Release();
 }
 
 /// De-allocate a thread.
@@ -88,7 +90,9 @@ Thread::~Thread()
         SystemDep::DeallocBoundedArray((char *) stack,
                                        STACK_SIZE * sizeof *stack);
     }
+    aliveThreadsLock->Acquire();
     numAliveThreads--;
+    aliveThreadsLock->Release();
 }
 
 /// Invoke `(*func)(arg)`, allowing caller and callee to execute

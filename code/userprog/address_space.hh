@@ -19,6 +19,7 @@
 #include "executable.hh"
 #include "lib/bitmap.hh"
 
+class Lock;
 class Thread;
 
 const unsigned USER_STACK_SIZE = 1024;  ///< Increase this as necessary!
@@ -72,6 +73,8 @@ private:
 
     /// Number of pages in the virtual address space.
     unsigned numPages;
+
+    Lock *pageTableLock;
 
 };
 

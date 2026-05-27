@@ -394,9 +394,10 @@ SyscallHandler(ExceptionType _et)
 
         case SC_EXIT: {
             int s = machine->ReadRegister(4);
-            currentThread->space->FreePhysPages();
             currentThread->SetExitStatus(s);
+            aliveThreadsLock->Acquire();
             if (numAliveThreads < 2) interrupt->Halt();
+            aliveThreadsLock->Release();
             currentThread->Finish();
             break;
         }
@@ -533,7 +534,8 @@ PageFaultHandler(ExceptionType _et) {
     char *mainMemory = machine->mainMemory;
 
     if (t.physicalPage == 0xFFFFFFFF) {
-        //lock
+        
+        FreeMemoryMapLock->Acquire();
         t.physicalPage = freeMemoryMap->Find();        //chuequear que devolvio != de 0xFFFFFFFF o menor que 0 
 
         #ifdef SWAP
@@ -544,7 +546,8 @@ PageFaultHandler(ExceptionType _et) {
             freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
         #endif
-        //unlock
+        FreeMemoryMapLock->Release();
+
         t.valid = true;
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
         unsigned bytesWrited = 0;
@@ -600,7 +603,8 @@ PageFaultHandler(ExceptionType _et) {
     }
     #ifdef SWAP
     if(t.physicalPage != 0xFFFFFFFF && !t.valid) {
-        //lock
+        
+        FreeMemoryMapLock->Acquire();
         t.physicalPage = freeMemoryMap->Find();
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
@@ -608,6 +612,8 @@ PageFaultHandler(ExceptionType _et) {
             t.physicalPage = victim;
             freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
+        FreeMemoryMapLock->Release();
+
         char filename[64];
         sprintf(filename, "SWAP.%ld", (long int)currentThread);
         OpenFile* swapFile = fileSystem->Open(filename);
@@ -615,8 +621,7 @@ PageFaultHandler(ExceptionType _et) {
         t.valid = true;
         t.dirty = false;
         delete swapFile;
-
-        //unlock
+        currentThread->space->SetPageEntry(t);
     }
     #endif
 
@@ -628,8 +633,6 @@ PageFaultHandler(ExceptionType _et) {
     #else
     DefaultHandler(_et);
     #endif
-
-
 }
 
 

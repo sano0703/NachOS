@@ -15,6 +15,7 @@
     #include "machine/interrupt.hh"
     #include "machine/statistics.hh"
     #include "machine/timer.hh"
+    #include "threads/lock.hh"
 
 
 
@@ -34,11 +35,13 @@
     extern Statistics *stats;            ///< Performance metrics.
     extern Timer *timer;                 ///< The hardware alarm clock.
     extern unsigned numAliveThreads;
+    extern Lock *aliveThreadsLock;
 
     #ifdef USER_PROGRAM
     #include "machine/machine.hh"
     extern Machine *machine;  // User program memory and registers.
     extern SynchConsole *synchConsole;
+    extern Lock *FreeMemoryMapLock;
 
     #ifdef SWAP
     #include "userprog/coremap.hh"

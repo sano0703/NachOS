@@ -29,6 +29,8 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
 
     owner = _owner;
 
+    pageTableLock = new Lock("Page Table Lock");
+
     executable_file = fileSystem->Open(filename);
 
     ASSERT(executable_file != nullptr);
@@ -62,7 +64,9 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
 
     for (unsigned i = 0; i < numPages; i++) {
         pageTable[i].virtualPage  = i;
+        FreeMemoryMapLock->Acquire();
         pageTable[i].physicalPage = freeMemoryMap->Find();
+        FreeMemoryMapLock->Release();
         // Zero out the entire address space, to zero the unitialized data
         // segment and the stack segment.
         memset(&mainMemory[pageTable[i].physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
@@ -132,7 +136,7 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     #ifdef SWAP
     SwappedPages = new Bitmap(numPages);
     char fname[64];
-    sprintf(fname, "SWAP.%d", owner);
+    sprintf(fname, "SWAP.%ld", (long int)owner);
     fileSystem->Create(fname, size);
     #endif
 
@@ -146,13 +150,20 @@ AddressSpace::~AddressSpace()
 {
     delete exe;
     delete executable_file;
-    delete [] pageTable;
+
+    FreeMemoryMapLock->Acquire();
+    FreePhysPages();
+    FreeMemoryMapLock->Release();
+
     #ifdef SWAP
     delete SwappedPages;
     char filename[64];
-    sprintf(filename, "SWAP.%d", owner);
+    sprintf(filename, "SWAP.%ld", (long int)owner);
     fileSystem->Remove(filename);
     #endif
+    
+    delete pageTableLock;
+    delete [] pageTable;
 }
 
 /// Set the initial values for the user-level register set.
@@ -245,15 +256,17 @@ AddressSpace::GetOffset(unsigned addr) const {
 
 void 
 AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly) {
+    pageTableLock->Acquire();
     pageTable[virtualPage].dirty = dirty;
     pageTable[virtualPage].use = use;
     pageTable[virtualPage].readOnly = readOnly;
+    pageTableLock->Release();
 }
 
 
 TranslationEntry 
 AddressSpace::GetPageEntry(unsigned virtualPage) {
-
+    pageTableLock->Acquire();
     TranslationEntry t;
     t.virtualPage = pageTable[virtualPage].virtualPage;
     t.physicalPage = pageTable[virtualPage].physicalPage;
@@ -261,13 +274,15 @@ AddressSpace::GetPageEntry(unsigned virtualPage) {
     t.use = pageTable[virtualPage].use;
     t.readOnly = pageTable[virtualPage].readOnly;
     t.valid = pageTable[virtualPage].valid;
-
+    pageTableLock->Release();
     return t;
 }
 
 void 
 AddressSpace::SetPageEntry(TranslationEntry e) {
+    pageTableLock->Acquire();
     pageTable[e.virtualPage] = e;
+    pageTableLock->Release();
 }
 
 Executable *
