@@ -526,7 +526,7 @@ SyscallHandler(ExceptionType _et)
 static void
 PageFaultHandler(ExceptionType _et) {
     #ifdef USE_TLB
-    unsigned badAddr = machine->ReadRegister(BAD_VADDR_REG);
+    int badAddr = machine->ReadRegister(BAD_VADDR_REG);
     unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
     TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
     if(entryTemp.valid) {
@@ -548,6 +548,7 @@ PageFaultHandler(ExceptionType _et) {
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
             SendPageToSwap(victim);
+            if (freeMemoryMap->GetOwner(victim)->GetOwner() == currentThread) currentThread->space->RestoreState(); // Invalidamos la tlb
             t.physicalPage = victim;
         }
         #endif
@@ -615,6 +616,7 @@ PageFaultHandler(ExceptionType _et) {
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
             SendPageToSwap(victim);
+            if (freeMemoryMap->GetOwner(victim)->GetOwner() == currentThread) currentThread->space->RestoreState(); // Invalidamos la tlb
             t.physicalPage = victim;
         }
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
