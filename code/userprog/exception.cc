@@ -619,6 +619,8 @@ PageFaultHandler(ExceptionType _et) {
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
         FreeMemoryMapLock->Release();
 
+        memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
+
         char filename[64];
         sprintf(filename, "SWAP.%ld", (long int)currentThread);
         OpenFile* swapFile = fileSystem->Open(filename);
