@@ -266,6 +266,7 @@ AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, boo
 
 TranslationEntry 
 AddressSpace::GetPageEntry(unsigned virtualPage) {
+    ASSERT(virtualPage < numPages);
     pageTableLock->Acquire();
     TranslationEntry t;
     t.virtualPage = pageTable[virtualPage].virtualPage;

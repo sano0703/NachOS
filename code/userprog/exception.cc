@@ -548,9 +548,9 @@ PageFaultHandler(ExceptionType _et) {
             int victim = PickVictim();
             if (freeMemoryMap->GetOwner(victim)) SendPageToSwap(victim);
             t.physicalPage = victim;
-            freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
         #endif
+        freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
         FreeMemoryMapLock->Release();
 
         t.valid = true;
@@ -603,7 +603,7 @@ PageFaultHandler(ExceptionType _et) {
         }
 
         // setear la pagina reclamada en la tabla de paginas del address space
-        currentThread->space->SetPageEntry(t);
+        currentThread->space->SetPageEntry(t); // proteger esto
 
     }
     #ifdef SWAP
@@ -615,8 +615,8 @@ PageFaultHandler(ExceptionType _et) {
             int victim = PickVictim();
             if (freeMemoryMap->GetOwner(victim)) SendPageToSwap(victim);
             t.physicalPage = victim;
-            freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
+        freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
         FreeMemoryMapLock->Release();
 
         char filename[64];
@@ -626,7 +626,7 @@ PageFaultHandler(ExceptionType _et) {
         t.valid = true;
         t.dirty = false;
         delete swapFile;
-        currentThread->space->SetPageEntry(t);
+        currentThread->space->SetPageEntry(t); // proteger esto
     }
     #endif
 
