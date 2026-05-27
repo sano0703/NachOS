@@ -58,6 +58,7 @@ SendPageToSwap(int victim) {
     if(!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
+    t.dirty = false;
     victimSpace->SetPageEntry(t);
 }
 
@@ -525,7 +526,7 @@ SyscallHandler(ExceptionType _et)
 static void
 PageFaultHandler(ExceptionType _et) {
     #ifdef USE_TLB
-    int badAddr = machine->ReadRegister(BAD_VADDR_REG);
+    unsigned badAddr = machine->ReadRegister(BAD_VADDR_REG);
     unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
     TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
     if(entryTemp.valid) {
