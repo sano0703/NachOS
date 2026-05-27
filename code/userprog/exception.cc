@@ -36,7 +36,6 @@
 #ifdef SWAP
 int
 PickVictim() {
-    srand(41324);
     return (rand() % (freeMemoryMap->GetnumFrames() - 1)); // -1 para que no hagarre como victima a 0xFFFFFFFF
 }
 
@@ -48,6 +47,16 @@ SendPageToSwap(int victim) {
     sprintf(filename, "SWAP.%ld", (long int)victimSpace->GetOwner());
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
+
+if (victimSpace == currentThread->space) {
+        for (int i = 0; i < TLB_SIZE; i++) {
+            if (machine->GetMMU()->tlb[i].valid && machine->GetMMU()->tlb[i].virtualPage == vpnVictim) {
+                t.dirty = t.dirty || machine->GetMMU()->tlb[i].dirty;
+                t.use = t.use || machine->GetMMU()->tlb[i].use;
+                machine->GetMMU()->tlb[i].valid = false;
+            }
+        }
+    }
 
     if(t.dirty) {
         OpenFile* swapFile = fileSystem->Open(filename);
@@ -548,7 +557,6 @@ PageFaultHandler(ExceptionType _et) {
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
             SendPageToSwap(victim);
-            if (freeMemoryMap->GetOwner(victim)->GetOwner() == currentThread) currentThread->space->RestoreState(); // Invalidamos la tlb
             t.physicalPage = victim;
         }
         #endif
@@ -616,7 +624,6 @@ PageFaultHandler(ExceptionType _et) {
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
             SendPageToSwap(victim);
-            if (freeMemoryMap->GetOwner(victim)->GetOwner() == currentThread) currentThread->space->RestoreState(); // Invalidamos la tlb
             t.physicalPage = victim;
         }
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);

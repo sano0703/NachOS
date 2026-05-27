@@ -190,6 +190,8 @@ Initialize(int argc, char **argv)
         timer = new Timer(TimerInterruptHandler, 0, randomYield);
     }
 
+    srand(41324);
+
     threadToBeDestroyed = nullptr;
 
     aliveThreadsLock = new Lock("numALiveThreads Lock");
