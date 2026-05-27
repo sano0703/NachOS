@@ -26,6 +26,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include "lib/table.hh"
+#include <string.h>
 
 /// This is put at the top of the execution stack, for detecting stack
 /// overflows.
@@ -60,9 +61,9 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     childProcessTable = new Table<AddressSpace*>();
     exitStatus = 0;
 #endif
-    aliveThreadsLock->Acquire();
+    if (strcmp(threadName, "main")) aliveThreadsLock->Acquire();
     numAliveThreads++;
-    aliveThreadsLock->Release();
+    if (strcmp(threadName, "main")) aliveThreadsLock->Release();
 }
 
 /// De-allocate a thread.
@@ -90,9 +91,9 @@ Thread::~Thread()
         SystemDep::DeallocBoundedArray((char *) stack,
                                        STACK_SIZE * sizeof *stack);
     }
-    aliveThreadsLock->Acquire();
+    if (strcmp(name, "main")) aliveThreadsLock->Acquire();
     numAliveThreads--;
-    aliveThreadsLock->Release();
+    if (strcmp(name, "main")) aliveThreadsLock->Release();
 }
 
 /// Invoke `(*func)(arg)`, allowing caller and callee to execute

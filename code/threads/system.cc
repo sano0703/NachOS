@@ -192,6 +192,8 @@ Initialize(int argc, char **argv)
 
     threadToBeDestroyed = nullptr;
 
+    aliveThreadsLock = new Lock("numALiveThreads Lock");
+
     // We did not explicitly allocate the current thread we are running in.
     // But if it ever tries to give up the CPU, we better have a `Thread`
     // object to save its state.
@@ -200,7 +202,6 @@ Initialize(int argc, char **argv)
 
     interrupt->Enable();
     SystemDep::CallOnUserAbort(Cleanup);  // If user hits ctl-C...
-    aliveThreadsLock = new Lock("numALiveThreads Lock");
 
 #ifdef USER_PROGRAM
     Debugger *d = debugUserProg ? new Debugger : nullptr;
@@ -237,13 +238,6 @@ Cleanup()
 #ifdef USER_PROGRAM
     delete machine;
     delete synchConsole;
-    delete FreeMemoryMapLock;
-
-    #ifdef SWAP
-    delete freeMemoryMap;
-    #else
-    delete freeMemoryMap;
-    #endif
 #endif
 
 #ifdef FILESYS_NEEDED
@@ -261,10 +255,19 @@ Cleanup()
     delete stats;
 
     //The thread destructor checks that currentThread != this
+    delete aliveThreadsLock;
     Thread *t = currentThread;
     currentThread = NULL;
     delete t; 
-    delete aliveThreadsLock;
+
+    #ifdef USER_PROGRAM
+    #ifdef SWAP
+    delete FreeMemoryMapLock;
+    delete freeMemoryMap;
+    #else
+    delete freeMemoryMap;
+    #endif
+#endif
 
     exit(0);
 }

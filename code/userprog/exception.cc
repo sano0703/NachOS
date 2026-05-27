@@ -37,7 +37,7 @@
 int
 PickVictim() {
     srand(41324);
-    return (rand() % freeMemoryMap->GetnumFrames());
+    return (rand() % (freeMemoryMap->GetnumFrames() - 1)); // -1 para que no hagarre como victima a 0xFFFFFFFF
 }
 
 void
@@ -398,7 +398,10 @@ SyscallHandler(ExceptionType _et)
             int s = machine->ReadRegister(4);
             currentThread->SetExitStatus(s);
             aliveThreadsLock->Acquire();
-            if (numAliveThreads < 2) interrupt->Halt();
+            if (numAliveThreads < 2) {
+                aliveThreadsLock->Release();
+                interrupt->Halt();
+            }
             aliveThreadsLock->Release();
             currentThread->Finish();
             break;
@@ -543,7 +546,7 @@ PageFaultHandler(ExceptionType _et) {
         #ifdef SWAP
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
-            SendPageToSwap(victim);
+            if (freeMemoryMap->GetOwner(victim)) SendPageToSwap(victim);
             t.physicalPage = victim;
             freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
@@ -610,7 +613,7 @@ PageFaultHandler(ExceptionType _et) {
         t.physicalPage = freeMemoryMap->Find();
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
-            SendPageToSwap(victim);
+            if (freeMemoryMap->GetOwner(victim)) SendPageToSwap(victim);
             t.physicalPage = victim;
             freeMemoryMap->NewOwner(victim, currentThread->space, t.virtualPage);
         }
