@@ -151,9 +151,9 @@ AddressSpace::~AddressSpace()
     delete exe;
     delete executable_file;
 
-    FreeMemoryMapLock->Acquire();
+    if (currentThread) FreeMemoryMapLock->Acquire();
     FreePhysPages();
-    FreeMemoryMapLock->Release();
+    if (currentThread) FreeMemoryMapLock->Release();
 
     #ifdef SWAP
     delete SwappedPages;
