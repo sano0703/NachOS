@@ -42,21 +42,23 @@ PickVictim() {
 
 void
 SendPageToSwap(int victim) {
+    AddressSpace *victimSpace = freeMemoryMap->GetOwner(victim);
+    unsigned vpnVictim = freeMemoryMap->GetVpn(victim);
     char filename[64];
-    sprintf(filename, "SWAP.%ld", (long int)freeMemoryMap->GetOwner(victim)->GetOwner());
+    sprintf(filename, "SWAP.%ld", (long int)victimSpace->GetOwner());
     char *mainMemory = machine->mainMemory;
-    TranslationEntry t = freeMemoryMap->GetOwner(victim)->GetPageEntry(freeMemoryMap->GetVpn(victim));
+    TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
     if(t.dirty) {
         OpenFile* swapFile = fileSystem->Open(filename);
-        swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, freeMemoryMap->GetVpn(victim) * PAGE_SIZE);
-        freeMemoryMap->GetOwner(victim)->SwappedPages->Mark(freeMemoryMap->GetVpn(victim));
+        swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE);
+        victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
     }
-    if(!freeMemoryMap->GetOwner(victim)->SwappedPages->Test(freeMemoryMap->GetVpn(victim))) t.physicalPage = 0xFFFFFFFF;
+    if(!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
-    freeMemoryMap->GetOwner(victim)->GetOwner()->space->SetPageEntry(t);
+    victimSpace->SetPageEntry(t);
 }
 
 #endif

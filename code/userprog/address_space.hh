@@ -58,8 +58,8 @@ public:
     TranslationEntry GetPageEntry(unsigned virtualPage);
     void SetPageEntry(TranslationEntry e);
     Executable *GetExe() const;
-
-    Bitmap* SwappedPages;
+    void SetAsSwapped(unsigned vpn);
+    bool IsSwapped(unsigned vpn);
 
 private:
 
@@ -73,9 +73,8 @@ private:
 
     /// Number of pages in the virtual address space.
     unsigned numPages;
-
+    Bitmap* SwappedPages;
     Lock *pageTableLock;
-
 };
 
 

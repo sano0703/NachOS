@@ -289,3 +289,18 @@ Executable *
 AddressSpace::GetExe() const {
     return exe;
 }
+
+void
+AddressSpace::SetAsSwapped(unsigned vpn) {
+    pageTableLock->Acquire();
+    SwappedPages->Mark(vpn);
+    pageTableLock->Release();
+}
+
+bool
+AddressSpace::IsSwapped(unsigned vpn) {
+    pageTableLock->Acquire();
+    bool isSwapped = SwappedPages->Test(vpn);
+    pageTableLock->Release();
+    return isSwapped;
+}
