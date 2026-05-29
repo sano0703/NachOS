@@ -83,12 +83,17 @@ SendPageToSwap(int victim) {
     }
 
     if (t.dirty) {
+        t.valid = false;
+        t.dirty = false;
+        victimSpace->SetPageEntry(t);
         OpenFile* swapFile = fileSystem->Open(filename);
         swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE);
         victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
+        return;
     }
-    if (!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
+    
+    t.physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
     t.dirty = false;
@@ -599,6 +604,7 @@ PageFaultHandler(ExceptionType _et) {
         Executable *exe = currentThread->space->GetExe();
         uint32_t codeSize = exe->GetCodeSize();
         uint32_t initDataSize = exe->GetInitDataSize();
+        uint32_t initDataAddr = exe->GetInitDataAddr();
         uint32_t beginnig_of_page = vpn * PAGE_SIZE;
 
         if (beginnig_of_page < codeSize) {
@@ -617,11 +623,10 @@ PageFaultHandler(ExceptionType _et) {
             // Si bytesWrited < PAGE_SIZE, entonces ya escribi el ultimo bloque del segmento de codigo
             // y entonces tengo que escribir en lo que resta de la pagina el comienzo del segmento de datos.
             if (bytesWrited < PAGE_SIZE) {
-                uint32_t virtualAddr = exe->GetInitDataAddr();
-                ASSERT(currentThread->space->GetVpn(virtualAddr) == vpn);
+                ASSERT(currentThread->space->GetVpn(initDataAddr) == vpn);
                 bytesToCopy = initDataSize;
                 if(bytesToCopy > (PAGE_SIZE - bytesWrited)) bytesToCopy = PAGE_SIZE - bytesWrited;
-                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + bytesWrited], bytesToCopy, 0);
+                exe->ReadDataBlock(&mainMemory[initDataAddr], bytesToCopy, 0);
                 bytesWrited += bytesToCopy;
             }
 

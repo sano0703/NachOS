@@ -264,6 +264,7 @@ AddressSpace::GetOffset(unsigned addr) const {
 
 void 
 AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly) {
+    ASSERT(virtualPage < numPages);
     pageTableLock->Acquire();
     pageTable[virtualPage].dirty = dirty;
     pageTable[virtualPage].use = use;
