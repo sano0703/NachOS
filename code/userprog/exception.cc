@@ -585,8 +585,12 @@ PageFaultHandler(ExceptionType _et) {
         }
         #endif
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
+        #ifdef SWAP
+        #ifdef PRPOLICY_FIFO
         sumOneToAllAssignedFrames();
         framesQueue[t.physicalPage] = 1;
+        #endif
+        #endif
         FreeMemoryMapLock->Release();
 
         t.valid = true;
@@ -653,8 +657,12 @@ PageFaultHandler(ExceptionType _et) {
             t.physicalPage = victim;
         }
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
+        #ifdef SWAP
+        #ifdef PRPOLICY_FIFO
         sumOneToAllAssignedFrames();
         framesQueue[t.physicalPage] = 1;
+        #endif
+        #endif
         FreeMemoryMapLock->Release();
 
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
