@@ -626,7 +626,7 @@ PageFaultHandler(ExceptionType _et) {
                 ASSERT(currentThread->space->GetVpn(initDataAddr) == vpn);
                 bytesToCopy = initDataSize;
                 if(bytesToCopy > (PAGE_SIZE - bytesWrited)) bytesToCopy = PAGE_SIZE - bytesWrited;
-                exe->ReadDataBlock(&mainMemory[initDataAddr], bytesToCopy, 0);
+                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + bytesWrited], bytesToCopy, 0);
                 bytesWrited += bytesToCopy;
             }
 
