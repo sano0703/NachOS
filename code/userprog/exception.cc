@@ -475,10 +475,10 @@ SyscallHandler(ExceptionType _et)
 
             delete [] filename;
             
-            int spaceId = currentThread->GetChildProcessTable()->Add(space);
+            int pid = currentThread->GetChildProcessTable()->Add(child_process);
             child_process->Fork(launchProcess, nullptr);
 
-            machine->WriteRegister(2, spaceId);
+            machine->WriteRegister(2, pid);
 
             break;
         }
@@ -521,27 +521,27 @@ SyscallHandler(ExceptionType _et)
             char **args = nullptr;
             if (argvAddress) args = SaveArgs(argvAddress);
             
-            int spaceId = currentThread->GetChildProcessTable()->Add(space);
+            int pid = currentThread->GetChildProcessTable()->Add(child_process);
             child_process->Fork(launchProcess, args);
 
-            machine->WriteRegister(2, spaceId);
+            machine->WriteRegister(2, pid);
 
             break;
         }
 
         case SC_JOIN: {
-            int spaceId = machine->ReadRegister(4);
+            int pid = machine->ReadRegister(4);
 
-            AddressSpace *space = currentThread->GetChildProcessTable()->Get(spaceId);
+            Thread *child = currentThread->GetChildProcessTable()->Get(pid);
 
-            if (!space) {
+            if (!child) {
                 DEBUG('e', "Invalid spaceId in syscall JOIN\n");
                 machine->WriteRegister(2, 0);
                 break;
             }
 
-            int exit_status = space->GetOwner()->Join();
-            currentThread->GetChildProcessTable()->Remove(spaceId);
+            int exit_status = child->Join();
+            currentThread->GetChildProcessTable()->Remove(pid);
             machine->WriteRegister(2, exit_status);
 
             break;

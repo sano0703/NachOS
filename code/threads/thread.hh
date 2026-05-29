@@ -181,7 +181,7 @@ private:
     /// state while executing kernel code.
     int userRegisters[NUM_TOTAL_REGS];
     Table<OpenFile*> *fdTable;
-    Table<AddressSpace*> *childProcessTable;
+    Table<Thread*> *childProcessTable;
     int exitStatus;
 
 public:
@@ -196,7 +196,7 @@ public:
     AddressSpace *space;
 
     Table<OpenFile*> *GetFdTable() const;
-    Table<AddressSpace*> *GetChildProcessTable() const;
+    Table<Thread*> *GetChildProcessTable() const;
     int GetExitStatus() const;
     void SetExitStatus(int exit_status);
 #endif

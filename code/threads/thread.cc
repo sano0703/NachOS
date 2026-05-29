@@ -58,7 +58,7 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     fdTable = new Table<OpenFile*>();
     fdTable->Add(nullptr); // stdin
     fdTable->Add(nullptr); // stdout
-    childProcessTable = new Table<AddressSpace*>();
+    childProcessTable = new Table<Thread*>();
     exitStatus = 0;
 #endif
     if (strcmp(threadName, "main")) aliveThreadsLock->Acquire();
@@ -211,6 +211,11 @@ Thread::Finish()
     DEBUG('t', "Finishing thread \"%s\"\n", GetName());
 
     if (joinable) sem_join->V();
+
+    #ifdef USER_PROGRAM
+        if (space) delete space;
+        space = nullptr;
+    #endif
 
     if (!joinable) threadToBeDestroyed = currentThread;
     
@@ -396,7 +401,7 @@ Thread::GetFdTable() const
     return fdTable;
 }
 
-Table<AddressSpace*> *
+Table<Thread*> *
 Thread::GetChildProcessTable() const {
     return childProcessTable;
 }
