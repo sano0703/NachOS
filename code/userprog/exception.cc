@@ -36,7 +36,7 @@
 #ifdef SWAP
 int
 PickVictim() {
-    return (rand() % (freeMemoryMap->GetnumFrames() - 1)); // -1 para que no hagarre como victima a 0xFFFFFFFF
+    return (rand() % (freeMemoryMap->GetnumFrames()));
 }
 
 void
@@ -48,7 +48,7 @@ SendPageToSwap(int victim) {
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
-if (victimSpace == currentThread->space) {
+    if (victimSpace === currentThread->space) {
         for (int i = 0; i < TLB_SIZE; i++) {
             if (machine->GetMMU()->tlb[i].valid && machine->GetMMU()->tlb[i].virtualPage == vpnVictim) {
                 t.dirty = t.dirty || machine->GetMMU()->tlb[i].dirty;
@@ -58,13 +58,13 @@ if (victimSpace == currentThread->space) {
         }
     }
 
-    if(t.dirty) {
+    if (t.dirty) {
         OpenFile* swapFile = fileSystem->Open(filename);
         swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE);
         victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
     }
-    if(!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
+    if (!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
     t.dirty = false;
