@@ -93,7 +93,7 @@ SendPageToSwap(int victim) {
         return;
     }
     
-    if (!victimSpace->IsSwapped(vpnVictim)) t->physicalPage = 0xFFFFFFFF;
+    if (!victimSpace->IsSwapped(vpnVictim)) t.physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
     t.dirty = false;
@@ -596,7 +596,6 @@ PageFaultHandler(ExceptionType _et) {
         framesQueue[t.physicalPage] = 1;
         #endif
         #endif
-        FreeMemoryMapLock->Release();
 
         t.valid = true;
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
@@ -649,6 +648,7 @@ PageFaultHandler(ExceptionType _et) {
 
         // setear la pagina reclamada en la tabla de paginas del address space
         currentThread->space->SetPageEntry(t);
+        FreeMemoryMapLock->Release();
 
     }
     #ifdef SWAP
@@ -668,7 +668,6 @@ PageFaultHandler(ExceptionType _et) {
         framesQueue[t.physicalPage] = 1;
         #endif
         #endif
-        FreeMemoryMapLock->Release();
 
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
 
@@ -680,6 +679,7 @@ PageFaultHandler(ExceptionType _et) {
         t.dirty = false;
         delete swapFile;
         currentThread->space->SetPageEntry(t);
+        FreeMemoryMapLock->Release();
     }
     #endif
 
