@@ -49,6 +49,9 @@ Lock *FreeMemoryMapLock;
 
 #ifdef SWAP
 CoreMap *freeMemoryMap;
+#ifdef PRPOLICY_FIFO
+int *framesQueue;
+#endif
 #else
 Bitmap *freeMemoryMap;
 #endif
@@ -214,6 +217,12 @@ Initialize(int argc, char **argv)
     
     #ifdef SWAP
     freeMemoryMap = new CoreMap(numPhysicalPages);
+    #ifdef PRPOLICY_FIFO
+    framesQueue = new int[freeMemoryMap->GetnumFrames()];
+    for (int i = 0; i < freeMemoryMap->GetnumFrames(); i++) {
+        framesQueue[i] = 0;
+    }
+    #endif
     #else
     freeMemoryMap = new Bitmap(numPhysicalPages);
     #endif
@@ -266,6 +275,9 @@ Cleanup()
     #ifdef SWAP
     delete FreeMemoryMapLock;
     delete freeMemoryMap;
+    #ifdef PRPOLICY_FIFO
+    delete [] framesQueue;
+    #endif
     #else
     delete freeMemoryMap;
     #endif

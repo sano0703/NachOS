@@ -46,6 +46,9 @@
     #ifdef SWAP
     #include "userprog/coremap.hh"
     extern CoreMap *freeMemoryMap;
+    #ifdef PRPOLICY_FIFO
+    extern int *framesQueue;
+    #endif
     #else
     #include "lib/bitmap.hh"
     extern Bitmap *freeMemoryMap;

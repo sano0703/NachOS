@@ -234,7 +234,15 @@ void
 AddressSpace::FreePhysPages()
 {
     for(unsigned i = 0; i < numPages; i++) {
-        if (pageTable[i].valid) freeMemoryMap->Clear(pageTable[i].physicalPage);
+        if (pageTable[i].valid) {
+            freeMemoryMap->Clear(pageTable[i].physicalPage);
+            #ifdef SWAP
+            #ifdef PRPOLICY_FIFO
+            framesQueue[pageTable[i].physicalPage] = 0;
+            #endif
+            #endif
+        }
+        
     }
 
 }

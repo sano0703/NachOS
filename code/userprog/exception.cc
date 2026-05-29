@@ -33,12 +33,36 @@
 #include "stdlib.h"
 #include <cstdio>
 
+
 #ifdef SWAP
 int
 PickVictim() {
+    #ifdef PRPOLICY_FIFO
+    int max_index = 0;
+    for (unsigned i = 1; i < freeMemoryMap->GetnumFrames(); i++) {
+        if (framesQueue[max_index] < framesQueue[i]) {
+            max_index = i;
+        }
+    }
+    return max_index;
+    #else
     return (rand() % (freeMemoryMap->GetnumFrames()));
+    #endif
 }
 
+#ifdef PRPOLICY_FIFO
+
+void sumOneToAllAssignedFrames() {
+    for (unsigned i = 0; i < freeMemoryMap->GetnumFrames(); i++) {
+        if (framesQueue[i] != 0) framesQueue[i]++;
+    }
+}
+
+#endif
+
+#endif
+
+#ifdef SWAP
 void
 SendPageToSwap(int victim) {
     AddressSpace *victimSpace = freeMemoryMap->GetOwner(victim);
@@ -49,7 +73,7 @@ SendPageToSwap(int victim) {
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
     if (victimSpace == currentThread->space) {
-        for (int i = 0; i < TLB_SIZE; i++) {
+        for (unsigned i = 0; i < TLB_SIZE; i++) {
             if (machine->GetMMU()->tlb[i].valid && machine->GetMMU()->tlb[i].virtualPage == vpnVictim) {
                 t.dirty = t.dirty || machine->GetMMU()->tlb[i].dirty;
                 t.use = t.use || machine->GetMMU()->tlb[i].use;
@@ -561,6 +585,8 @@ PageFaultHandler(ExceptionType _et) {
         }
         #endif
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
+        sumOneToAllAssignedFrames();
+        framesQueue[t.physicalPage] = 1;
         FreeMemoryMapLock->Release();
 
         t.valid = true;
@@ -627,6 +653,8 @@ PageFaultHandler(ExceptionType _et) {
             t.physicalPage = victim;
         }
         freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
+        sumOneToAllAssignedFrames();
+        framesQueue[t.physicalPage] = 1;
         FreeMemoryMapLock->Release();
 
         memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
