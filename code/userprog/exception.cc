@@ -48,7 +48,7 @@ SendPageToSwap(int victim) {
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
-    if (victimSpace === currentThread->space) {
+    if (victimSpace == currentThread->space) {
         for (int i = 0; i < TLB_SIZE; i++) {
             if (machine->GetMMU()->tlb[i].valid && machine->GetMMU()->tlb[i].virtualPage == vpnVictim) {
                 t.dirty = t.dirty || machine->GetMMU()->tlb[i].dirty;
@@ -644,9 +644,9 @@ PageFaultHandler(ExceptionType _et) {
 
     #endif
 
-    machine->GetMMU()->tlb[nextTLBindexToUse] = t;
+    machine->GetMMU()->tlb[nextTLBindexToUse] = t; // proteger
 
-    nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE;
+    nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE; // proteger
     #else
     DefaultHandler(_et);
     #endif
