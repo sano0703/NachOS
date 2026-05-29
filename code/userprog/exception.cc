@@ -93,7 +93,7 @@ SendPageToSwap(int victim) {
         return;
     }
     
-    t.physicalPage = 0xFFFFFFFF;
+    if (!victimSpace->IsSwapped(vpnVictim)) t->physicalPage = 0xFFFFFFFF;
 
     t.valid = false;
     t.dirty = false;
