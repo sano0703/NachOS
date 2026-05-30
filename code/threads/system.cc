@@ -267,6 +267,7 @@ Cleanup()
 
     //The thread destructor checks that currentThread != this
     delete aliveThreadsLock;
+    aliveThreadsLock = nullptr;
     Thread *t = currentThread;
     currentThread = NULL;
     delete t; 

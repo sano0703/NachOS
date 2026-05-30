@@ -148,12 +148,12 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
 /// Nothing for now!
 AddressSpace::~AddressSpace()
 {
-    delete exe;
-    delete executable_file;
-
     if (currentThread) FreeMemoryMapLock->Acquire();
     FreePhysPages();
     if (currentThread) FreeMemoryMapLock->Release();
+
+    delete exe;
+    delete executable_file;
 
     #ifdef SWAP
     delete SwappedPages;

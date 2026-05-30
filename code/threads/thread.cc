@@ -91,9 +91,9 @@ Thread::~Thread()
         SystemDep::DeallocBoundedArray((char *) stack,
                                        STACK_SIZE * sizeof *stack);
     }
-    if (strcmp(name, "main")) aliveThreadsLock->Acquire();
+    if (aliveThreadsLock) aliveThreadsLock->Acquire();
     numAliveThreads--;
-    if (strcmp(name, "main")) aliveThreadsLock->Release();
+    if (aliveThreadsLock) aliveThreadsLock->Release();
 }
 
 /// Invoke `(*func)(arg)`, allowing caller and callee to execute
@@ -210,12 +210,20 @@ Thread::Finish()
 
     DEBUG('t', "Finishing thread \"%s\"\n", GetName());
 
-    if (joinable) sem_join->V();
-
     #ifdef USER_PROGRAM
+        // si hacemos el delete despues del V(), podemos quedar bloqueados dentro
+        // de los locks del destructor de AddressSpace y entonces el parent
+        // puede entrar de forma concurrente a destruir el address space, pues
+        // ya le habriamos avisado que nos puede eliminar.
+        // Destruimos el address space aqui por las dudas ya que existe la posibilidad
+        // de que el parent no haga Join() y por ende no destruya el thread.
+        // Con esto nos aseguramos que por lo menos se libera la memoria utilizada
+        // por este thread en la maquina virtual.
         if (space) delete space;
         space = nullptr;
     #endif
+
+    if (joinable) sem_join->V();
 
     if (!joinable) threadToBeDestroyed = currentThread;
     

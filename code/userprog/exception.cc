@@ -564,22 +564,25 @@ SyscallHandler(ExceptionType _et)
 static void
 PageFaultHandler(ExceptionType _et) {
     #ifdef USE_TLB
+    FreeMemoryMapLock->Acquire();
     int badAddr = machine->ReadRegister(BAD_VADDR_REG);
     unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
     TranslationEntry entryTemp = machine->GetMMU()->tlb[nextTLBindexToUse];
     if(entryTemp.valid) {
+	// aca ya me pudieron haber invalidado toda la tlb y puede pasar cualquier cosa (si no tengo lock)
         currentThread->space->SavePageEntryState(entryTemp.virtualPage, entryTemp.dirty, entryTemp.use, entryTemp.readOnly);
     }
 
     TranslationEntry t = currentThread->space->GetPageEntry(vpn);
+
+    // ya despues de esta linea me pudieron haber mandado la pagina a swap y no me entere, porque solo tengo una copia de la entrada (si no tengo lock)
 
     #ifdef DEMAND_LOADING
 
     char *mainMemory = machine->mainMemory;
 
     if (t.physicalPage == 0xFFFFFFFF) {
-        
-        FreeMemoryMapLock->Acquire();
+
         t.physicalPage = freeMemoryMap->Find();        //chuequear que devolvio != de 0xFFFFFFFF o menor que 0 
 
         #ifdef SWAP
@@ -647,13 +650,13 @@ PageFaultHandler(ExceptionType _et) {
 
         // setear la pagina reclamada en la tabla de paginas del address space
         currentThread->space->SetPageEntry(t);
+	    machine->GetMMU()->tlb[nextTLBindexToUse] = t; // proteger
+    	nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE; // proteger
         FreeMemoryMapLock->Release();
-
+	    return;
     }
     #ifdef SWAP
     if(t.physicalPage != 0xFFFFFFFF && !t.valid) {
-        
-        FreeMemoryMapLock->Acquire();
         t.physicalPage = freeMemoryMap->Find();
         if(t.physicalPage == 0xFFFFFFFF) {
             int victim = PickVictim();
@@ -678,15 +681,21 @@ PageFaultHandler(ExceptionType _et) {
         t.dirty = false;
         delete swapFile;
         currentThread->space->SetPageEntry(t);
+	    machine->GetMMU()->tlb[nextTLBindexToUse] = t; // proteger
+    	nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE; // proteger
         FreeMemoryMapLock->Release();
+	    return;
     }
     #endif
 
     #endif
 
-    machine->GetMMU()->tlb[nextTLBindexToUse] = t; // proteger
+    // Si llegue aca es porque la pagina esta en memoria pero no esta la traduccion en la tlb
 
+    //  FreeMemoryMapLock->Acquire(); // Una vez que tome este lock, nadie puede mandar la entrada que vaya a poner en la tlb a swap
+    machine->GetMMU()->tlb[nextTLBindexToUse] = t; // proteger
     nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE; // proteger
+    FreeMemoryMapLock->Release();
     #else
     DefaultHandler(_et);
     #endif
