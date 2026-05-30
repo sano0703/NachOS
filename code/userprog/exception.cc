@@ -45,6 +45,65 @@ PickVictim() {
         }
     }
     return max_index;
+
+    #elif PRPOLICY_CLOCK
+
+    static unsigned nextVictim = 0; 
+    unsigned numFrames = freeMemoryMap->GetnumFrames();
+
+    for (unsigned int i = 0; i < TLB_SIZE; i++) {
+        if (machine->GetMMU()->tlb[i].valid) {
+            unsigned vpn = machine->GetMMU()->tlb[i].virtualPage;
+            
+            TranslationEntry t = currentThread->space->GetPageEntry(vpn);
+
+            t.dirty = t.dirty || machine->GetMMU()->tlb[i].dirty;
+            t.use   = t.use   || machine->GetMMU()->tlb[i].use;
+            
+            currentThread->space->SetPageEntry(t);
+            
+            machine->GetMMU()->tlb[i].use = false; // hace falta??
+        }
+    }
+
+    // en la primer iteracion busco aquellos con el use=0, luego marco el use como 0 y se ejecuta la segunda iteracion.
+    for (int j = 0; j < 2; j++) {
+        
+        //use=0, dirty=0
+        for (unsigned i = 0; i < numFrames; i++) {
+            unsigned frame = (nextVictim + i) % numFrames;
+            
+            AddressSpace *owner = freeMemoryMap->GetOwner(frame);
+            unsigned vpn = freeMemoryMap->GetVpn(frame);
+            TranslationEntry t = owner->GetPageEntry(vpn);
+
+            if (!t.use && !t.dirty) {
+                nextVictim = (frame + 1) % numFrames; 
+                return frame;
+            }
+        }
+
+        //use=0, dirty=1
+        for (unsigned i = 0; i < numFrames; i++) {
+            unsigned frame = (nextVictim + i) % numFrames;
+            
+            AddressSpace *owner = freeMemoryMap->GetOwner(frame);
+            unsigned vpn = freeMemoryMap->GetVpn(frame);
+            TranslationEntry t = owner->GetPageEntry(vpn);
+
+            if (!t.use && t.dirty) {
+                nextVictim = (frame + 1) % numFrames; 
+                return frame;
+            }
+            
+            // aqui es donde ocurre la segunda oportunidad, si estaba encendido el bit de use lo apago
+            if (t.use) {
+                t.use = false;
+                owner->SetPageEntry(t);
+            }
+        }
+    }
+    ASSERT(false);
     #else
     return (rand() % (freeMemoryMap->GetnumFrames()));
     #endif
