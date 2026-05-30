@@ -604,6 +604,7 @@ PageFaultHandler(ExceptionType _et) {
         uint32_t codeSize = exe->GetCodeSize();
         uint32_t initDataSize = exe->GetInitDataSize();
         uint32_t initDataAddr = exe->GetInitDataAddr();
+        uint32_t initDataOffset = currentThread->space->GetOffset(initDataAddr);
         uint32_t beginnig_of_page = vpn * PAGE_SIZE;
 
         if (beginnig_of_page < codeSize) {
@@ -621,23 +622,23 @@ PageFaultHandler(ExceptionType _et) {
 
             // Si bytesWrited < PAGE_SIZE, entonces ya escribi el ultimo bloque del segmento de codigo
             // y entonces tengo que escribir en lo que resta de la pagina el comienzo del segmento de datos.
-            if (bytesWrited < PAGE_SIZE) {
+            if (bytesWrited < PAGE_SIZE && (vpn + 1) * PAGE_SIZE - initDataAddr > 0) {
                 ASSERT(currentThread->space->GetVpn(initDataAddr) == vpn);
                 bytesToCopy = initDataSize;
-                if(bytesToCopy > (PAGE_SIZE - bytesWrited)) bytesToCopy = PAGE_SIZE - bytesWrited;
-                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + bytesWrited], bytesToCopy, 0);
+                if (bytesToCopy > (PAGE_SIZE - initDataOffset)) bytesToCopy = PAGE_SIZE - initDataOffset;
+                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + initDataOffset], bytesToCopy, 0);
                 bytesWrited += bytesToCopy;
             }
 
         }
-        if (beginnig_of_page >= codeSize && beginnig_of_page < codeSize + initDataSize) {
+        if (beginnig_of_page >= initDataAddr && beginnig_of_page < initDataAddr + initDataSize) {
             // en esta pagina virtual (vpn) hay al menos un byte del segmento de datos inicializados que tengo que escribir
-            uint32_t sizeLeft = initDataSize - (beginnig_of_page - codeSize); // a initDataSize le resto los bytes de las paginas anteriores que corresponden al segmento de datos
+            uint32_t sizeLeft = initDataSize - (beginnig_of_page - initDataAddr); // a initDataSize le resto los bytes de las paginas anteriores que corresponden al segmento de datos
                                                                              // con esto ya contemplo los bytes del segmento de datos que ya están antes.
             ASSERT(sizeLeft > 0);
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
-            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - codeSize)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
+            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - initDataAddr)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
             bytesWrited += bytesToCopy;
         }
         if (beginnig_of_page >= codeSize + initDataSize) {
