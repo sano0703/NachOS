@@ -588,9 +588,7 @@ PageFaultHandler(ExceptionType _et) {
             SendPageToSwap(victim);
             t.physicalPage = victim;
         }
-        #endif
-        freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
-        #ifdef SWAP
+	    freeMemoryMap->NewOwner(t.physicalPage, currentThread->space, t.virtualPage);
         #ifdef PRPOLICY_FIFO
         sumOneToAllAssignedFrames();
         framesQueue[t.physicalPage] = 1;
