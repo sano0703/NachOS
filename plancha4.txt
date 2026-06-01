@@ -1,0 +1,26 @@
+-- EJERCICIO 2
+
+Resultados con TLB_SIZE = 4
+matmult: TLB: hits 684434, hit_ratio 0.916164
+sort: TLB: hits 42479129, hit_ratio 0.941473
+
+Resultados con TLB_SIZE = 8
+matmult: TLB: hits 703994, hit_ratio 0.977813
+sort: TLB: hits 44040199, hit_ratio 0.999295
+
+Resultados con TLB_SIZE = 16
+matmult: TLB: hits 707826, hit_ratio 0.988362
+sort: TLB: hits 44047322, hit_ratio 0.999552
+
+Resultados con TLB_SIZE = 32
+matmult: TLB: hits 709303, hit_ratio 0.999845
+sort: TLB: hits 44050838, hit_ratio 0.999880
+
+Resultados con TLB_SIZE = 64
+matmult: TLB: hits 709313, hit_ratio 0.999934
+sort: TLB: hits 44051463, hit_ratio 0.999999
+
+Sugeriríamos un tamaño de 8 entradas para la TLB. 
+En los resultados obtenidos podemos observar que tener más entradas (ej. 16 o 32) no aumenta considerablemente el hit_ratio.
+Conociendo el gran costo de dinero que supone tener mayor cantidad de entradas en la TLB, consideramos que 8 entradas ofrece la mejor
+relación costo-beneficio.
