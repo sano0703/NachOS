@@ -147,7 +147,7 @@ SendPageToSwap(int victim) {
 	    t.use = false;
         victimSpace->SetPageEntry(t);
         OpenFile* swapFile = fileSystem->Open(filename);
-        swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE);
+        swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE); stats->numDiskWrites++;
         victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
         return;
@@ -677,7 +677,7 @@ PageFaultHandler(ExceptionType _et) {
 
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
-            exe->ReadCodeBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, beginnig_of_page);
+            exe->ReadCodeBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, beginnig_of_page); stats->numDiskReads++;
 
             bytesWrited += bytesToCopy;
 
@@ -687,7 +687,7 @@ PageFaultHandler(ExceptionType _et) {
                 ASSERT(currentThread->space->GetVpn(initDataAddr) == vpn);
                 bytesToCopy = initDataSize;
                 if (bytesToCopy > (PAGE_SIZE - initDataOffset)) bytesToCopy = PAGE_SIZE - initDataOffset;
-                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + initDataOffset], bytesToCopy, 0);
+                exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE) + initDataOffset], bytesToCopy, 0); stats->numDiskReads++;
                 bytesWrited += bytesToCopy;
             }
 
@@ -700,6 +700,7 @@ PageFaultHandler(ExceptionType _et) {
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
             exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - initDataAddr)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
+            stats->numDiskReads++;
             bytesWrited += bytesToCopy;
         }
         if (beginnig_of_page >= codeSize + initDataSize) {
@@ -739,7 +740,7 @@ PageFaultHandler(ExceptionType _et) {
         char filename[64];
         sprintf(filename, "SWAP.%ld", (long int)currentThread);
         OpenFile* swapFile = fileSystem->Open(filename);
-        swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE);
+        swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE); stats->numDiskReads++;
         t.valid = true;
         t.dirty = false;
 	    t.use = true;
