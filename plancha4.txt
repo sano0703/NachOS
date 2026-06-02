@@ -24,3 +24,45 @@ Sugeriríamos un tamaño de 8 entradas para la TLB.
 En los resultados obtenidos podemos observar que tener más entradas (ej. 16 o 32) no aumenta considerablemente el hit_ratio.
 Conociendo el gran costo de dinero que supone tener mayor cantidad de entradas en la TLB, consideramos que 8 entradas ofrece la mejor
 relación costo-beneficio.
+
+-- EJERCICIO 6
+
+-matmult:
+
+CLOCK
+Ticks: total 5699993, idle 0, system 5055850, user 644143
+Disk I/O: reads 46, writes 38
+Console I/O: reads 0, writes 0
+Paging: faults 62631
+TLB: hits 684434, hit_ratio 0.916164
+
+FIFO
+Ticks: total 5659437, idle 0, system 5015290, user 644147
+Disk I/O: reads 72, writes 50
+Console I/O: reads 0, writes 0
+Paging: faults 62635
+TLB: hits 684432, hit_ratio 0.916159
+
+Los accesos totales a disco, reads + writes, en CLOCK son 46+38=84 y en FIFO son 72+50=122. Esto deja en claro que CLOCK tiene una ventaja
+en este sentido, produce 38 accesos menos a disco. Cabe destacar que lo que mas se reduce son las lecturas, 72 contra 46 (26 accesos de diferencia), en cambio la cantidad de escrituras difieren en 12.
+En cuanto al hit_ratio es muy similar entre los dos, la diferencia es despreciable.
+
+
+-sort:
+
+CLOCK
+Ticks: total 251792123, idle 0, system 214540170, user 37251953
+Disk I/O: reads 3479, writes 3456
+Console I/O: reads 0, writes 0
+Paging: faults 2640743
+TLB: hits 42479129, hit_ratio 0.941473
+
+FIFO
+Ticks: total 248842983, idle 0, system 211590770, user 37252213
+Disk I/O: reads 5234, writes 4757
+Console I/O: reads 0, writes 0
+Paging: faults 2641003
+TLB: hits 42479112, hit_ratio 0.941467
+
+Aqui los accesos totales a disco en CLOCK son 6935 y en FIFO son 9991, una diferencia de 3056. Aqui CLOCK tambien tiene una ventaja sobre FIFO, con 1755 lecturas y 1301 escrituras de diferencia.
+En cuanto al hit_ratio ocurre algo similar que en matmult, la diferencia no es considerable.

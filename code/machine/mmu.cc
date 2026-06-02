@@ -250,6 +250,18 @@ MMU::Translate(unsigned virtAddr, unsigned *physAddr,
     unsigned vpn    = (unsigned) virtAddr / PAGE_SIZE;
     unsigned offset = (unsigned) virtAddr % PAGE_SIZE;
 
+    #ifndef USE_TLB
+    static unsigned lastVpn = 0xFFFFFFFF;
+    static FILE* traza = nullptr;
+
+    if(traza == nullptr) traza = fopen("traza.txt", "w");
+
+    if(traza != nullptr && vpn != lastVpn) {
+        fprintf(traza, "%u\n", vpn);
+        lastVpn = vpn;
+    }
+    #endif
+
     TranslationEntry *entry;
     ExceptionType exception = RetrievePageEntry(vpn, &entry);
     if (exception != NO_EXCEPTION) {
