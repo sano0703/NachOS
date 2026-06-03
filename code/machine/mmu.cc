@@ -274,7 +274,16 @@ MMU::Translate(unsigned virtAddr, unsigned *physAddr,
 
     #ifdef SWAP
     #ifdef PRPOLICY_OPTIMO
-    virtualPageIndex++;
+    //si siempre incrementamos en uno aunque estemos seguros que no sucedio un pageFault,
+    //se desfasa el indice porque si ya sucedio el pageFault del fetch de una instruccion,
+    //en el proximo fetch de la instruccion incrementaremos en uno virtualPageIndex (*).
+    //Pero si inmediatamente luego surge un pageFault por una direccion que estaba en los parametros de la instruccion,
+    //ahora cuando se reintente hacer la instruccion, volvera a hacer
+    //un fetch de la misma instruccion y ahi se contaria nuevamente lo que contamos en (*).
+    //Cuando realizamos la traza, esta situacion no sucede ya que no estamos usando swap ni demand loading.
+    //Este desfase lo solucionamos verificando que estamos traduciendo la misma pagina
+    //que estaria traduciendo la ejecucion del programa si no utilizara swap ni demand loading
+    if (paginas_virtuales_usadas[virtualPageIndex] == vpn) virtualPageIndex++;
     #endif
     #endif
 
