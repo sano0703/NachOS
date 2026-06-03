@@ -265,18 +265,18 @@ AddressSpace::GetOffset(unsigned addr) const {
 void 
 AddressSpace::SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly) {
     ASSERT(virtualPage < numPages);
-    pageTableLock->Acquire();
+    //pageTableLock->Acquire();
     pageTable[virtualPage].dirty = dirty;
     pageTable[virtualPage].use = use;
     pageTable[virtualPage].readOnly = readOnly;
-    pageTableLock->Release();
+    //pageTableLock->Release();
 }
 
 
 TranslationEntry 
 AddressSpace::GetPageEntry(unsigned virtualPage) {
     ASSERT(virtualPage < numPages);
-    pageTableLock->Acquire();
+    //pageTableLock->Acquire();
     TranslationEntry t;
     t.virtualPage = pageTable[virtualPage].virtualPage;
     t.physicalPage = pageTable[virtualPage].physicalPage;
@@ -284,15 +284,15 @@ AddressSpace::GetPageEntry(unsigned virtualPage) {
     t.use = pageTable[virtualPage].use;
     t.readOnly = pageTable[virtualPage].readOnly;
     t.valid = pageTable[virtualPage].valid;
-    pageTableLock->Release();
+    //pageTableLock->Release();
     return t;
 }
 
 void 
 AddressSpace::SetPageEntry(TranslationEntry e) {
-    pageTableLock->Acquire();
+    //pageTableLock->Acquire();
     pageTable[e.virtualPage] = e;
-    pageTableLock->Release();
+    //pageTableLock->Release();
 }
 
 Executable *
@@ -302,16 +302,16 @@ AddressSpace::GetExe() const {
 
 void
 AddressSpace::SetAsSwapped(unsigned vpn) {
-    pageTableLock->Acquire();
+    //pageTableLock->Acquire();
     SwappedPages->Mark(vpn);
-    pageTableLock->Release();
+    //pageTableLock->Release();
 }
 
 bool
 AddressSpace::IsSwapped(unsigned vpn) {
-    pageTableLock->Acquire();
+    //pageTableLock->Acquire();
     bool isSwapped = SwappedPages->Test(vpn);
-    pageTableLock->Release();
+    //pageTableLock->Release();
     return isSwapped;
 }
 

@@ -724,7 +724,7 @@ PageFaultHandler(ExceptionType _et) {
             ASSERT(sizeLeft > 0);
             uint32_t bytesToCopy = sizeLeft;
             if(bytesToCopy > PAGE_SIZE) bytesToCopy = PAGE_SIZE;
-            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - initDataAddr)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto codeSize, los bytes restantes son del segmento de datos
+            exe->ReadDataBlock(&mainMemory[(t.physicalPage * PAGE_SIZE)], bytesToCopy, (beginnig_of_page - initDataAddr)); // beginnig_of_page me da la cantidad de bytes que acumulan todas las paginas anteriores. Si le resto initDataAddr, los bytes restantes son del segmento de datos
             stats->numDiskReads++;
             bytesWrited += bytesToCopy;
         }
@@ -734,7 +734,6 @@ PageFaultHandler(ExceptionType _et) {
             // no hay que hacer nada mas
         }
 
-        // setear la pagina reclamada en la tabla de paginas del address space
         t.valid = true;
         t.dirty = false;
 	    t.use = true;
