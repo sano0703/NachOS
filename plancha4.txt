@@ -51,7 +51,8 @@ Paging: faults 62631
 TLB: hits 684434, hit_ratio 0.916164
 
 Los accesos totales a disco, reads + writes, en CLOCK son 46+38=84 y en FIFO son 72+50=122. Esto deja en claro que CLOCK tiene una ventaja
-en este sentido, produce 38 accesos menos a disco. Cabe destacar que lo que mas se reduce son las lecturas, 72 contra 46 (26 accesos de diferencia), en cambio la cantidad de escrituras difieren en 12.
+en este sentido, produce 38 accesos menos a disco. Cabe destacar que lo que mas se reduce son las lecturas, 72 contra 46 
+(26 accesos de diferencia), en cambio la cantidad de escrituras difieren en 12.
 En cuanto al hit_ratio es muy similar entre los dos, la diferencia es despreciable.
 
 
@@ -78,5 +79,17 @@ Console I/O: reads 0, writes 0
 Paging: faults 2640743
 TLB: hits 42479129, hit_ratio 0.941473
 
-Aqui los accesos totales a disco en CLOCK son 6935 y en FIFO son 9991, una diferencia de 3056. Aqui CLOCK tambien tiene una ventaja sobre FIFO, con 1755 lecturas y 1301 escrituras de diferencia.
+Aqui los accesos totales a disco en CLOCK son 6935 y en FIFO son 9991, una diferencia de 3056. En este sentido, CLOCK tambien tiene una 
+ventaja sobre FIFO, con 1755 lecturas y 1301 escrituras de diferencia.
 En cuanto al hit_ratio ocurre algo similar que en matmult, la diferencia no es considerable.
+
+
+Ahora comparando estos dos algoritmos con el optimo, al tener conocimiento de la traza a futuro se logra minimizar los accesos a disco 
+comparado con ambos algoritmos, tanto en matmult como en sort.
+En sort, tenemos un total de 913 accesos contra 6935 que tenia CLOCK.
+En matmult, tenemos 39 accesos totales contra 84 de CLOCK.
+El algoritmo OPTIMO cumple su caracteristica de optimicidad dado que logra reducir notablemente la cantidad de accesos a disco.
+En cuanto a CLOCK vs. FIFO, el primero lleva una amplia ventaja contra el segundo, en terminos de acceso a disco, y es la mejor opcion para 
+implementar y utilizar dado que OPTIMO no es aplicable en un sistema dado que es imposible predicir el futuro y saber que paginas se van 
+a utilizar.
+Con el algoritmo OPTIMO es imposible evitar los fallos de pagina por falta de memoria, pero si es posible minimizar los accesos y la saturacion del disco.
