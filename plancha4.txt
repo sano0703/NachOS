@@ -43,6 +43,13 @@ Console I/O: reads 0, writes 0
 Paging: faults 62635
 TLB: hits 684432, hit_ratio 0.916159
 
+OPTIMO
+Ticks: total 5676573, idle 0, system 5032430, user 644143
+Disk I/O: reads 21, writes 18
+Console I/O: reads 0, writes 0
+Paging: faults 62631
+TLB: hits 684434, hit_ratio 0.916164
+
 Los accesos totales a disco, reads + writes, en CLOCK son 46+38=84 y en FIFO son 72+50=122. Esto deja en claro que CLOCK tiene una ventaja
 en este sentido, produce 38 accesos menos a disco. Cabe destacar que lo que mas se reduce son las lecturas, 72 contra 46 (26 accesos de diferencia), en cambio la cantidad de escrituras difieren en 12.
 En cuanto al hit_ratio es muy similar entre los dos, la diferencia es despreciable.
@@ -63,6 +70,13 @@ Disk I/O: reads 5234, writes 4757
 Console I/O: reads 0, writes 0
 Paging: faults 2641003
 TLB: hits 42479112, hit_ratio 0.941467
+
+OPTIMO
+Ticks: total 249021223, idle 0, system 211769270, user 37251953
+Disk I/O: reads 458, writes 455
+Console I/O: reads 0, writes 0
+Paging: faults 2640743
+TLB: hits 42479129, hit_ratio 0.941473
 
 Aqui los accesos totales a disco en CLOCK son 6935 y en FIFO son 9991, una diferencia de 3056. Aqui CLOCK tambien tiene una ventaja sobre FIFO, con 1755 lecturas y 1301 escrituras de diferencia.
 En cuanto al hit_ratio ocurre algo similar que en matmult, la diferencia no es considerable.

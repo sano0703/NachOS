@@ -227,9 +227,9 @@ Initialize(int argc, char **argv)
         framesQueue[i] = 0;
     }
     #elif PRPOLICY_OPTIMO
-    FILE* archivo = fopen("matmult_traza.txt", "r"); // cambiar si se hace la traza de otro programa
+    FILE* archivo = fopen("sort_traza.txt", "r"); // cambiar si se hace la traza de otro programa
 
-    paginas_virtuales_usadas = new unsigned[2117088]; // poner el tamajo del txt generado (en bytes)
+    paginas_virtuales_usadas = new unsigned[130035731]; // poner el tamajo del txt generado (en bytes)
 
     while (fscanf(archivo, "%u", &paginas_virtuales_usadas[paginas_virtuales_usadas_length]) == 1) paginas_virtuales_usadas_length++;
 

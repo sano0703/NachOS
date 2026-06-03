@@ -256,7 +256,7 @@ MMU::Translate(unsigned virtAddr, unsigned *physAddr,
     #ifdef OBTENER_TRAZA
     static FILE* traza = nullptr;
 
-    if(traza == nullptr) traza = fopen("matmult_traza.txt", "w");
+    if(traza == nullptr) traza = fopen("sort_traza.txt", "w"); // cambiar si se hace la traza de otro programa
 
     if(traza != nullptr) {
         fprintf(traza, "%u\n", vpn);
