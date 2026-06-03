@@ -251,15 +251,19 @@ MMU::Translate(unsigned virtAddr, unsigned *physAddr,
     unsigned offset = (unsigned) virtAddr % PAGE_SIZE;
 
     #ifndef USE_TLB
-    static unsigned lastVpn = 0xFFFFFFFF;
+    #ifndef SWAP
+    #ifndef DEMAND_LOADING
+    #ifdef OBTENER_TRAZA
     static FILE* traza = nullptr;
 
-    if(traza == nullptr) traza = fopen("traza.txt", "w");
+    if(traza == nullptr) traza = fopen("matmult_traza.txt", "w");
 
-    if(traza != nullptr && vpn != lastVpn) {
+    if(traza != nullptr) {
         fprintf(traza, "%u\n", vpn);
-        lastVpn = vpn;
     }
+    #endif
+    #endif
+    #endif
     #endif
 
     TranslationEntry *entry;
@@ -267,6 +271,12 @@ MMU::Translate(unsigned virtAddr, unsigned *physAddr,
     if (exception != NO_EXCEPTION) {
         return exception;
     }
+
+    #ifdef SWAP
+    #ifdef PRPOLICY_OPTIMO
+    virtualPageIndex++;
+    #endif
+    #endif
 
     if (entry->readOnly && writing) {  // Trying to write to a read-only
                                        // page.

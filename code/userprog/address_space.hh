@@ -60,6 +60,7 @@ public:
     Executable *GetExe() const;
     void SetAsSwapped(unsigned vpn);
     bool IsSwapped(unsigned vpn);
+    unsigned GetNumPages() const;
 
 private:
 

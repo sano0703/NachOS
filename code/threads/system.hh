@@ -48,6 +48,10 @@
     extern CoreMap *freeMemoryMap;
     #ifdef PRPOLICY_FIFO
     extern int *framesQueue;
+    #elif PRPOLICY_OPTIMO
+    extern unsigned virtualPageIndex;
+    extern unsigned *paginas_virtuales_usadas;
+    extern unsigned paginas_virtuales_usadas_length;
     #endif
     #else
     #include "lib/bitmap.hh"

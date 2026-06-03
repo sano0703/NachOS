@@ -104,6 +104,31 @@ PickVictim() {
         }
     }
     ASSERT(false);
+    #elif PRPOLICY_OPTIMO
+    unsigned maxima_distancia_de_uso = 0;
+    unsigned marco_con_maxima_distancia_de_uso = 0xFFFFFFFF;
+    for (unsigned i = 0; i < currentThread->space->GetNumPages(); i++) {
+        TranslationEntry t = currentThread->space->GetPageEntry(i);
+        if (!t.valid) continue;
+        unsigned pagina = t.virtualPage;
+        unsigned marco = t.physicalPage;
+        bool se_vuelve_a_usar = false;
+        unsigned distancia_de_uso = 0;
+        for (unsigned j = virtualPageIndex + 1; j < paginas_virtuales_usadas_length; j++) {
+            if (paginas_virtuales_usadas[j] == pagina) {
+                se_vuelve_a_usar = true;
+                distancia_de_uso = j;
+                break;
+            }
+        }
+        if (!se_vuelve_a_usar) return marco;
+        if (maxima_distancia_de_uso < distancia_de_uso) {
+            maxima_distancia_de_uso = distancia_de_uso;
+            marco_con_maxima_distancia_de_uso = marco;
+        }
+    }
+    ASSERT(marco_con_maxima_distancia_de_uso != 0xFFFFFFFF);
+    return marco_con_maxima_distancia_de_uso;
     #else
     return (rand() % (freeMemoryMap->GetnumFrames()));
     #endif

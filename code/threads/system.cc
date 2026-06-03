@@ -14,7 +14,7 @@
 #include "userprog/synch_console.hh"
 
 #endif
-
+#include <cstdio>
 #include "threads/lock.hh"
 #include <stdlib.h>
 #include <string.h>
@@ -51,6 +51,10 @@ Lock *FreeMemoryMapLock;
 CoreMap *freeMemoryMap;
 #ifdef PRPOLICY_FIFO
 int *framesQueue;
+#elif PRPOLICY_OPTIMO
+unsigned virtualPageIndex = 0;
+unsigned *paginas_virtuales_usadas;
+unsigned paginas_virtuales_usadas_length = 0;
 #endif
 #else
 Bitmap *freeMemoryMap;
@@ -222,6 +226,14 @@ Initialize(int argc, char **argv)
     for (int i = 0; i < freeMemoryMap->GetnumFrames(); i++) {
         framesQueue[i] = 0;
     }
+    #elif PRPOLICY_OPTIMO
+    FILE* archivo = fopen("matmult_traza.txt", "r"); // cambiar si se hace la traza de otro programa
+
+    paginas_virtuales_usadas = new unsigned[2117088]; // poner el tamajo del txt generado (en bytes)
+
+    while (fscanf(archivo, "%u", &paginas_virtuales_usadas[paginas_virtuales_usadas_length]) == 1) paginas_virtuales_usadas_length++;
+
+    fclose(archivo);
     #endif
     #else
     freeMemoryMap = new Bitmap(numPhysicalPages);

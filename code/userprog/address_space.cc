@@ -314,3 +314,8 @@ AddressSpace::IsSwapped(unsigned vpn) {
     pageTableLock->Release();
     return isSwapped;
 }
+
+unsigned 
+AddressSpace::GetNumPages() const {
+    return numPages;
+}
