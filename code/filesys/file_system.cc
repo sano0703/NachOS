@@ -279,6 +279,27 @@ FileSystem::Remove(const char *name)
        delete dir;
        return false;  // file not found
     }
+
+    // Verifico si el archivo no esta siendo usado por otros threads
+
+    file_table_lock->Acquire();
+    FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
+    if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile > 0) {
+        file_table_entry->readyToRemove = true;
+        delete dir;
+        file_table_lock->Release();
+        return true;
+    }
+
+    if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile == 0) {
+        // eliminar la file_table_entry de la tabla y continuar con la eliminacion
+    }
+
+    file_table_lock->Release();
+
+
+    // Asegurarse a partir de aca (en realidad, a partir del principio), que nadie intente abrir el archivo
+
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
 
@@ -544,6 +565,31 @@ FileSystem::GetFileTableEntryBySector(int sector) const {
         if (file_table_entry == nullptr) continue;
 
         if (file_table_entry->sector != sector) continue;
+        
+        entry = file_table_entry;
+
+        break;
+
+    }
+
+    return entry;
+
+}
+
+FileTableEntry*
+FileSystem::GetFileTableEntryByOpenFilePointer(OpenFile *openFile) const {
+
+    ASSERT(sector >= 0);
+
+    FileTableEntry *entry = nullptr;
+
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
+
+        FileTableEntry *file_table_entry = file_table[i];
+
+        if (file_table_entry == nullptr) continue;
+
+        if (file_table_entry->open_file != openFile) continue;
         
         entry = file_table_entry;
 

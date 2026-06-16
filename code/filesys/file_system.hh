@@ -154,6 +154,8 @@ public:
 
     FileTableEntry *GetFileTableEntryBySector(int sector) const;
 
+    FileTableEntry* GetFileTableEntryByOpenFilePointer(OpenFile *open_file) const;
+
     bool InsertFileTableEntry(FileTableEntry *file_table_entry);
 
 private:

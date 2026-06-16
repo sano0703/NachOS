@@ -352,7 +352,30 @@ SyscallHandler(ExceptionType _et)
             else
             {
                 FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
-                delete fd_table_entry->open_file;
+                // Tomar lock de la file table
+                // Antes de hacer el delete fd_table_entry->open_file, hay que verificar que ningun thread este usando el archivo
+                // Esto hay que hacerlo aqui mismo.
+                // Si nadie lo esta usando, hacer el delete y liberar la entrada en la file table
+                // liberar lock de la file table
+                filesystem->file_table_lock->Acquire();
+                FileTableEntry *file_table_entry = filesystem->GetFileTableEntryByOpenFilePointer(fd_table_entry->open_file);
+                ASSERT(file_table_entry != nullptr);
+                file_table_entry->numThreadsUsingFile--;
+                if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
+                    delete fd_table_entry->open_file;
+                    delete fd_table_entry;
+                    // eliminar de la file table y hacer remove del archivo (ver como obtener el nombre)
+                    filesystem->file_table_lock->Release();
+                    break;
+                }
+                if (file_table_entry->numThreadsUsingFile == 0) {
+                    delete fd_table_entry->open_file;
+                    delete fd_table_entry;
+                    filesystem->file_table_lock->Release();
+                    break;
+                }
+                filesystem->file_table_lock->Release();
+                delete fd_table_entry;
                 DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
             }
             break;
