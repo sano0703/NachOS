@@ -46,6 +46,7 @@
 #include "directory.hh"
 #include "file_header.hh"
 #include "lib/bitmap.hh"
+#include "threads/lock.hh"
 
 #include <stdio.h>
 #include <string.h>
@@ -74,6 +75,8 @@ FileSystem::FileSystem(bool format)
         Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
         FileHeader *mapH    = new FileHeader;
         FileHeader *dirH    = new FileHeader;
+
+        for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) file_table[i] = nullptr;
 
         DEBUG('f', "Formatting the file system.\n");
 
@@ -224,7 +227,29 @@ FileSystem::Open(const char *name)
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);
     if (sector >= 0) {
-        openFile = new OpenFile(sector);  // `name` was found in directory.
+        file_table_lock->Acquire();
+        FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
+        if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+            openFile = file_table_entry->open_file;
+            file_table_entry->numThreadsUsingFile++;
+        }
+        if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
+            openFile = nullptr;
+        }
+        if (file_table_entry == nullptr) {
+            openFile = new OpenFile(sector);  // `name` was found in directory.
+            file_table_entry = new FileTableEntry;
+            file_table_entry->open_file = openFile;
+            file_table_entry->numThreadsUsingFile = 1;
+            file_table_entry->readyToRemove = false;
+            file_table_entry->sector = sector;
+            if (!InsertFileTableEntry(file_table_entry)) {
+                // no hay mas espacio en la tabla
+                delete openFile;
+                openFile = nullptr;
+            }
+        }
+        file_table_lock->Release();
     }
     delete dir;
     return openFile;  // Return null if not found.
@@ -495,12 +520,58 @@ FileSystem::Print()
     delete dir;
 }
 
-Table<FileTableEntry*> *
-FileSystem::GetFileTable() const {
+FileTableEntry **
+FileSystem::GetFileTable() {
     return file_table;
 }
 
 Lock *
 FileSystem::GetFileTableLock() const {
     return file_table_lock;
+}
+
+FileTableEntry*
+FileSystem::GetFileTableEntryBySector(int sector) const {
+
+    ASSERT(sector >= 0);
+
+    FileTableEntry *entry = nullptr;
+
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
+
+        FileTableEntry *file_table_entry = file_table[i];
+
+        if (file_table_entry == nullptr) continue;
+
+        if (file_table_entry->sector != sector) continue;
+        
+        entry = file_table_entry;
+
+        break;
+
+    }
+
+    return entry;
+
+}
+
+bool 
+FileSystem::InsertFileTableEntry(FileTableEntry *file_table_entry) {
+
+    bool status = false;
+
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
+
+        if (file_table[i] != nullptr) continue;
+
+        file_table[i] = file_table_entry;
+
+        status = true;
+
+        break;
+
+    }
+
+    return status;
+
 }

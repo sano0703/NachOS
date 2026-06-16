@@ -38,15 +38,15 @@
 class Lock;
 
 #include "open_file.hh"
-#include "lib/table.hh"
 #include "file_header.hh"
 #include "directory_entry.hh"
 #include "open_file.hh"
 
+#define MAX_FILE_TABLE_SIZE 1024
+
 struct FileTableEntry {
     unsigned numThreadsUsingFile;
-    FileHeader *file_header;
-    DirectoryEntry *directory_entry;
+    int sector;
     bool readyToRemove;
     OpenFile *open_file;
 };
@@ -148,16 +148,20 @@ public:
     /// List all the files and their contents.
     void Print();
 
-    Table<FileTableEntry*> *GetFileTable() const;
+    FileTableEntry **GetFileTable();
 
     Lock *GetFileTableLock() const;
+
+    FileTableEntry *GetFileTableEntryBySector(int sector) const;
+
+    bool InsertFileTableEntry(FileTableEntry *file_table_entry);
 
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.
     OpenFile *directoryFile;  ///< “Root” directory -- list of file names,
                               ///< represented as a file.
-    Table<FileTableEntry*> *file_table;
+    FileTableEntry *file_table[MAX_FILE_TABLE_SIZE];
     Lock *file_table_lock;
 };
 
