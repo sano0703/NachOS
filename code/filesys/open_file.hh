@@ -22,6 +22,7 @@
 
 #include "lib/utility.hh"
 
+class Lock;
 
 #ifdef FILESYS_STUB  // Temporarily implement calls to Nachos file system as
                      // calls to UNIX!  See definitions listed under `#else`.
@@ -114,9 +115,12 @@ public:
     // the UNIX idiom -- `lseek` to end of file, `tell`, `lseek` back).
     unsigned Length() const;
 
+    Lock *GetLock() const;
+
   private:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
+    Lock *lock;
 };
 
 #endif

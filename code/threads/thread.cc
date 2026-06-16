@@ -55,7 +55,7 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     if (joinable) sem_join = new Semaphore("sem_join", 0);
 #ifdef USER_PROGRAM
     space    = nullptr;
-    fdTable = new Table<OpenFile*>();
+    fdTable = new Table<FdTableEntry*>();
     fdTable->Add(nullptr); // stdin
     fdTable->Add(nullptr); // stdout
     childProcessTable = new Table<Thread*>();
@@ -412,7 +412,7 @@ Thread::RestoreUserState()
     }
 }
 
-Table<OpenFile *> *
+Table<FdTableEntry*> *
 Thread::GetFdTable() const
 {
     return fdTable;

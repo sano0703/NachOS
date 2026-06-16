@@ -35,8 +35,21 @@
 #ifndef NACHOS_FILESYS_FILESYSTEM__HH
 #define NACHOS_FILESYS_FILESYSTEM__HH
 
+class Lock;
 
 #include "open_file.hh"
+#include "lib/table.hh"
+#include "file_header.hh"
+#include "directory_entry.hh"
+#include "open_file.hh"
+
+struct FileTableEntry {
+    unsigned numThreadsUsingFile;
+    FileHeader *file_header;
+    DirectoryEntry *directory_entry;
+    bool readyToRemove;
+    OpenFile *open_file;
+};
 
 
 #ifdef FILESYS_STUB  // Temporarily implement file system calls as calls to
@@ -135,11 +148,17 @@ public:
     /// List all the files and their contents.
     void Print();
 
+    Table<FileTableEntry*> *GetFileTable() const;
+
+    Lock *GetFileTableLock() const;
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.
     OpenFile *directoryFile;  ///< “Root” directory -- list of file names,
                               ///< represented as a file.
+    Table<FileTableEntry*> *file_table;
+    Lock *file_table_lock;
 };
 
 #endif

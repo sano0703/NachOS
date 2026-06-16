@@ -63,8 +63,13 @@ OpenFile::Read(char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
+    lock->Acquire();
+
     int result = ReadAt(into, numBytes, seekPosition);
     seekPosition += result;
+
+    lock->Release();
+
     return result;
 }
 
@@ -74,8 +79,13 @@ OpenFile::Write(const char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
+    lock->Acquire();
+
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
+
+    lock->Release();
+
     return result;
 }
 
@@ -195,4 +205,9 @@ unsigned
 OpenFile::Length() const
 {
     return hdr->FileLength();
+}
+
+Lock *
+OpenFile::GetLock() const {
+    return lock;
 }

@@ -351,8 +351,8 @@ SyscallHandler(ExceptionType _et)
             }
             else
             {
-                OpenFile *fileToClose = currentThread->GetFdTable()->Remove(fid);
-                delete fileToClose;
+                FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
+                delete fd_table_entry->open_file;
                 DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
             }
             break;
@@ -382,7 +382,10 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            int fid = currentThread->GetFdTable()->Add(fileToOpen);
+            FdTableEntry *fd_table_entry = new FdTableEntry;
+            fd_table_entry->open_file = fileToOpen;
+            fd_table_entry->seekPosition = 0;
+            int fid = currentThread->GetFdTable()->Add(fd_table_entry);
             if (fid < 0) {
                 DEBUG('e', "Error: file descriptor table is full.\n");
                 delete fileToOpen; 
@@ -439,8 +442,8 @@ SyscallHandler(ExceptionType _et)
                     charRead++;
                 }
             } else {
-                OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
-                charRead = openFile->Read(buffer, size);
+                FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Get(openFileId);
+                charRead = fd_table_entry->open_file->Read(buffer, size);
             }
 
             if (charRead < 0) {
@@ -503,8 +506,8 @@ SyscallHandler(ExceptionType _et)
                     charWrite++;
                 }
             } else {
-                OpenFile *openFile = currentThread->GetFdTable()->Get(openFileId);
-                charWrite = openFile->Write(buffer, size);
+                FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Get(openFileId);
+                charWrite = fd_table_entry->open_file->Write(buffer, size);
             }
 
             if (charWrite < 0) {

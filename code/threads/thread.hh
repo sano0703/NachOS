@@ -40,6 +40,12 @@
 
 
 #include "lib/utility.hh"
+#include "filesys/open_file.hh"
+
+struct FdTableEntry {
+    OpenFile *open_file;
+    unsigned seekPosition;
+};
 
 
 /// Dependencia circular. Lo que sucede aqui es que semaphore.hh necesita saber que es un Thread para definir la lista
@@ -180,7 +186,7 @@ private:
     /// registers -- one for its state while executing user code, one for its
     /// state while executing kernel code.
     int userRegisters[NUM_TOTAL_REGS];
-    Table<OpenFile*> *fdTable;
+    Table<FdTableEntry*> *fdTable;
     Table<Thread*> *childProcessTable;
     int exitStatus;
 
@@ -195,7 +201,7 @@ public:
     // User code this thread is running.
     AddressSpace *space;
 
-    Table<OpenFile*> *GetFdTable() const;
+    Table<FdTableEntry*> *GetFdTable() const;
     Table<Thread*> *GetChildProcessTable() const;
     int GetExitStatus() const;
     void SetExitStatus(int exit_status);

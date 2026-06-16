@@ -494,3 +494,13 @@ FileSystem::Print()
     delete freeMap;
     delete dir;
 }
+
+Table<FileTableEntry*> *
+FileSystem::GetFileTable() const {
+    return file_table;
+}
+
+Lock *
+FileSystem::GetFileTableLock() const {
+    return file_table_lock;
+}
