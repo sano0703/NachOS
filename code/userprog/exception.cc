@@ -522,12 +522,6 @@ SyscallHandler(ExceptionType _et)
         case SC_EXIT: {
             int s = machine->ReadRegister(4);
             currentThread->SetExitStatus(s);
-            aliveThreadsLock->Acquire();
-            if (numAliveThreads < 2) {
-                aliveThreadsLock->Release();
-                interrupt->Halt();
-            }
-            aliveThreadsLock->Release();
             currentThread->Finish();
             break;
         }

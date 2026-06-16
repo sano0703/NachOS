@@ -226,6 +226,15 @@ Thread::Finish()
     if (joinable) sem_join->V();
 
     if (!joinable) threadToBeDestroyed = currentThread;
+
+    // Para que nachos termine cuando ya no hay mas threads que ejecutar
+
+    aliveThreadsLock->Acquire();
+    if (numAliveThreads < 2) {
+        aliveThreadsLock->Release();
+        interrupt->Halt();
+    }
+    aliveThreadsLock->Release();
     
     Sleep();  // Invokes `SWITCH`.
     // Not reached.
