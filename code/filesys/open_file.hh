@@ -115,12 +115,9 @@ public:
     // the UNIX idiom -- `lseek` to end of file, `tell`, `lseek` back).
     unsigned Length() const;
 
-    Lock *GetLock() const;
-
   private:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
-    Lock *lock;
 };
 
 #endif

@@ -48,7 +48,8 @@ struct FileTableEntry {
     unsigned numThreadsUsingFile;
     int sector;
     bool readyToRemove;
-    OpenFile *open_file;
+    char *file_name;
+    Lock *lock;
 };
 
 
@@ -154,7 +155,7 @@ public:
 
     FileTableEntry *GetFileTableEntryBySector(int sector) const;
 
-    FileTableEntry* GetFileTableEntryByOpenFilePointer(OpenFile *open_file) const;
+    FileTableEntry *GetFileTableEntryByFileName(char* file_name) const;
 
     bool InsertFileTableEntry(FileTableEntry *file_table_entry);
 

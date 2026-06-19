@@ -361,7 +361,7 @@ SyscallHandler(ExceptionType _et)
                 #else
                 FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
                 fileSystem->GetFileTableLock()->Acquire();
-                FileTableEntry *file_table_entry = fileSystem->GetFileTableEntryByOpenFilePointer(fd_table_entry->open_file);
+                FileTableEntry *file_table_entry = fileSystem->GetFileTableEntryByFileName(fd_table_entry->file_name);
                 ASSERT(file_table_entry != nullptr);
                 file_table_entry->numThreadsUsingFile--;
                 if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
@@ -382,6 +382,7 @@ SyscallHandler(ExceptionType _et)
                     break;
                 }
                 fileSystem->GetFileTableLock()->Release();
+                delete fd_table_entry->open_file;
                 delete [] fd_table_entry->file_name;
                 delete fd_table_entry;
                 DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
@@ -416,7 +417,6 @@ SyscallHandler(ExceptionType _et)
 
             FdTableEntry *fd_table_entry = new FdTableEntry;
             fd_table_entry->open_file = fileToOpen;
-            fd_table_entry->seekPosition = 0;
             fd_table_entry->file_name = new char[strlen(filename)+1];
             sprintf(fd_table_entry->file_name, "%s", filename);
             int fid = currentThread->GetFdTable()->Add(fd_table_entry);

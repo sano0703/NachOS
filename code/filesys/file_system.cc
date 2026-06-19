@@ -231,7 +231,7 @@ FileSystem::Open(const char *name)
     if (sector >= 0) {
         FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
         if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
-            openFile = file_table_entry->open_file;
+            openFile = new OpenFile(sector);
             file_table_entry->numThreadsUsingFile++;
         }
         if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
@@ -240,7 +240,9 @@ FileSystem::Open(const char *name)
         if (file_table_entry == nullptr) {
             openFile = new OpenFile(sector);  // `name` was found in directory.
             file_table_entry = new FileTableEntry;
-            file_table_entry->open_file = openFile;
+            file_table_entry->lock = new Lock("");
+            file_table_entry->file_name = new char[strlen(name)+1];
+            sprintf(file_table_entry->file_name, "%s", name);
             file_table_entry->numThreadsUsingFile = 1;
             file_table_entry->readyToRemove = false;
             file_table_entry->sector = sector;
@@ -297,9 +299,6 @@ FileSystem::Remove(const char *name)
     if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile == 0) {
         DeleteFileTableEntry(file_table_entry);
     }
-
-
-    // Asegurarse a partir de aca (en realidad, a partir del principio), que nadie intente abrir el archivo
 
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
@@ -581,7 +580,7 @@ FileSystem::GetFileTableEntryBySector(int sector) const {
 }
 
 FileTableEntry*
-FileSystem::GetFileTableEntryByOpenFilePointer(OpenFile *openFile) const {
+FileSystem::GetFileTableEntryByFileName(char* file_name) const {
 
     FileTableEntry *entry = nullptr;
 
@@ -591,7 +590,7 @@ FileSystem::GetFileTableEntryByOpenFilePointer(OpenFile *openFile) const {
 
         if (file_table_entry == nullptr) continue;
 
-        if (file_table_entry->open_file != openFile) continue;
+        if (strcmp(file_table_entry->file_name, file_name)) continue;
         
         entry = file_table_entry;
 
@@ -633,6 +632,9 @@ FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
     for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
 
         if (file_table[i] != file_table_entry) continue;
+
+        delete file_table[i]->lock;
+        delete [] file_table[i]->file_name;
 
         delete file_table[i];
 
