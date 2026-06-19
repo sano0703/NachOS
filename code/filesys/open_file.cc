@@ -198,8 +198,3 @@ OpenFile::Length() const
 {
     return hdr->FileLength();
 }
-
-Lock *
-OpenFile::GetLock() const {
-    return lock;
-}
