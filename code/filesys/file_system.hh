@@ -158,6 +158,8 @@ public:
 
     bool InsertFileTableEntry(FileTableEntry *file_table_entry);
 
+    bool DeleteFileTableEntry(FileTableEntry *file_table_entry);
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.

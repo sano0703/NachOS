@@ -223,11 +223,12 @@ FileSystem::Open(const char *name)
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
     OpenFile  *openFile = nullptr;
 
+    file_table_lock->Acquire();
+
     DEBUG('f', "Opening file %s\n", name);
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);
     if (sector >= 0) {
-        file_table_lock->Acquire();
         FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
         if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
             openFile = file_table_entry->open_file;
@@ -249,8 +250,8 @@ FileSystem::Open(const char *name)
                 openFile = nullptr;
             }
         }
-        file_table_lock->Release();
     }
+    file_table_lock->Release();
     delete dir;
     return openFile;  // Return null if not found.
 }
@@ -273,16 +274,18 @@ FileSystem::Remove(const char *name)
     ASSERT(name != nullptr);
 
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
+
+    file_table_lock->Acquire();
+
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);
     if (sector == -1) {
        delete dir;
+       file_table_lock->Release();
        return false;  // file not found
     }
 
     // Verifico si el archivo no esta siendo usado por otros threads
-
-    file_table_lock->Acquire();
     FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
     if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile > 0) {
         file_table_entry->readyToRemove = true;
@@ -292,10 +295,8 @@ FileSystem::Remove(const char *name)
     }
 
     if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile == 0) {
-        // eliminar la file_table_entry de la tabla y continuar con la eliminacion
+        DeleteFileTableEntry(file_table_entry);
     }
-
-    file_table_lock->Release();
 
 
     // Asegurarse a partir de aca (en realidad, a partir del principio), que nadie intente abrir el archivo
@@ -312,6 +313,9 @@ FileSystem::Remove(const char *name)
 
     freeMap->WriteBack(freeMapFile);  // Flush to disk.
     dir->WriteBack(directoryFile);    // Flush to disk.
+
+    file_table_lock->Release();
+
     delete fileH;
     delete dir;
     delete freeMap;
@@ -579,8 +583,6 @@ FileSystem::GetFileTableEntryBySector(int sector) const {
 FileTableEntry*
 FileSystem::GetFileTableEntryByOpenFilePointer(OpenFile *openFile) const {
 
-    ASSERT(sector >= 0);
-
     FileTableEntry *entry = nullptr;
 
     for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
@@ -611,6 +613,30 @@ FileSystem::InsertFileTableEntry(FileTableEntry *file_table_entry) {
         if (file_table[i] != nullptr) continue;
 
         file_table[i] = file_table_entry;
+
+        status = true;
+
+        break;
+
+    }
+
+    return status;
+
+}
+
+bool 
+FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
+    ASSERT(file_table_entry != nullptr);
+
+    bool status = false;
+
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
+
+        if (file_table[i] != file_table_entry) continue;
+
+        delete file_table[i];
+
+        file_table[i] = nullptr;
 
         status = true;
 

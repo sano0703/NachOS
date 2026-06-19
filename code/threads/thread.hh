@@ -44,6 +44,7 @@
 
 struct FdTableEntry {
     OpenFile *open_file;
+    char *file_name;
     unsigned seekPosition;
 };
 
