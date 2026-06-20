@@ -1,4 +1,6 @@
 #include "OneIndirectTable.hh"
+#include "threads/system.hh"
+#include <ctype.h>
 #include <cstdio>
 
 OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
@@ -40,5 +42,25 @@ void
 OneIndirectTable::Print() {
     for (int i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         printf("%u ", dataSectors[i]);
+    }
+}
+
+void 
+OneIndirectTable::PrintData(unsigned &k, unsigned numBytes, char *data) {
+    for (unsigned i = 0; i < numDataSectors; i++) {
+        if (k >= numBytes) return; 
+
+        printf("    contents of block %u:\n", dataSectors[i]);
+        
+        synchDisk->ReadSector(dataSectors[i], data);
+        
+        for (unsigned j = 0; j < SECTOR_SIZE && k < numBytes; j++, k++) {
+            if (isprint(data[j])) {
+                printf("%c", data[j]);
+            } else {
+                printf("\\%X", (unsigned char) data[j]);
+            }
+        }
+        printf("\n");
     }
 }

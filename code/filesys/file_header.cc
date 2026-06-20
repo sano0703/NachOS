@@ -129,20 +129,9 @@ FileHeader::Print(const char *title)
     double_table->Print();
     printf("\n");
 
-    // TODO::
+    unsigned k = 0;
+    double_table->PrintData(k, raw.numBytes, data);
 
-    /*for (unsigned i = 0, k = 0; i < raw.numSectors; i++) {
-        printf("    contents of block %u:\n", raw.dataSectors[i]);
-        synchDisk->ReadSector(raw.dataSectors[i], data);
-        for (unsigned j = 0; j < SECTOR_SIZE && k < raw.numBytes; j++, k++) {
-            if (isprint(data[j])) {
-                printf("%c", data[j]);
-            } else {
-                printf("\\%X", (unsigned char) data[j]);
-            }
-        }
-        printf("\n");
-    }*/
     delete [] data;
 }
 

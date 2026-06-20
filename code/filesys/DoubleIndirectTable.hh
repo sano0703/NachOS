@@ -19,6 +19,8 @@ class DoubleIndirectTable {
 
     void Print();
 
+    void PrintData(unsigned &k, unsigned numBytes, char *data);
+
     unsigned GetSector() const;
 
     //TODO writeback, fetchfrom

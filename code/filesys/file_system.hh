@@ -133,7 +133,7 @@ public:
     ~FileSystem();
 
     /// Create a file (UNIX `creat`).
-    bool Create(const char *name);
+    bool Create(const char *name, unsigned initialSize);
 
     /// Open a file (UNIX `open`).
     OpenFile *Open(const char *name);

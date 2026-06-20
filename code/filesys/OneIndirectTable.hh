@@ -18,6 +18,8 @@ class OneIndirectTable {
 
     void Print();
 
+    void PrintData(unsigned &k, unsigned numBytes, char *data);
+
     //TODO writeback, fetchfrom
 
     private:

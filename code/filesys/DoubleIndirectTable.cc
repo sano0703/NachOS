@@ -60,8 +60,16 @@ DoubleIndirectTable::Print() {
     for (int i = 0; i < num_one_indirect_table; i++) {
         if (one_indirect_tables[i] != nullptr) {
             one_indirect_tables[i]->Print();
+        }        
+    }
+}
+
+void 
+DoubleIndirectTable::PrintData(unsigned &k, unsigned numBytes, char *data) {
+    for (unsigned i = 0; i < num_one_indirect_table; i++) {
+        if (one_indirect_tables[i] != nullptr) {
+            one_indirect_tables[i]->PrintData(k, numBytes, data);
         }
-        
     }
 }
 
