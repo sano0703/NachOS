@@ -21,6 +21,7 @@
 
 
 #include "lib/utility.hh"
+#include "file_system.hh"
 
 class Lock;
 
@@ -92,7 +93,7 @@ class OpenFile {
 public:
 
     /// Open a file whose header is located at `sector` on the disk.
-    OpenFile(int sector);
+    OpenFile(int sector, FileTableEntry *entry);
 
     /// Close the file.
     ~OpenFile();
@@ -119,7 +120,7 @@ public:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
 
-    //TODO:: puntero a filetableentry
+    FileTableEntry *file_table;
 };
 
 #endif

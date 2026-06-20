@@ -18,7 +18,7 @@ OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
 }
 
 OneIndirectTable::~OneIndirectTable() {
-    // TODO:
+    // TODO: deberia hacer algo?
 }
 
 bool

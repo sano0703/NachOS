@@ -50,7 +50,8 @@ struct FileTableEntry {
     bool readyToRemove;
     char *file_name;
     Lock *lock;
-    //TODO puntero a double ind table con su lock
+    DoubleIndirectTable *double_table;
+    Lock *doubleTableLock;
 };
 
 

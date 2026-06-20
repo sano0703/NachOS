@@ -31,7 +31,13 @@ DoubleIndirectTable::DoubleIndirectTable(Bitmap *freeMap, unsigned _num_one_indi
 }
 
 DoubleIndirectTable::~DoubleIndirectTable() {
-    // TODO:
+    unsigned numPointersPerSectors = SECTOR_SIZE / sizeof(int);
+
+    for (unsigned i = 0; i < numPointersPerSectors; i++) {
+        if (one_indirect_tables[i] != nullptr) {
+            delete one_indirect_tables[i];
+        }
+    }
 }
 
 bool 

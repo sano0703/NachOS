@@ -230,16 +230,18 @@ FileSystem::Open(const char *name)
     if (sector >= 0) {
         FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
         if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
-            openFile = new OpenFile(sector);
+            openFile = new OpenFile(sector, file_table_entry);
             file_table_entry->numThreadsUsingFile++;
         }
         if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
             openFile = nullptr;
         }
         if (file_table_entry == nullptr) {
-            openFile = new OpenFile(sector);  // `name` was found in directory.
+            openFile = new OpenFile(sector, file_table_entry);  // `name` was found in directory.
             file_table_entry = new FileTableEntry;
             file_table_entry->lock = new Lock("");
+            file_table_entry->doubleTableLock = new Lock("");
+            file_table_entry->double_table = nullptr; //TODO: ver cuando asignar, chequear si ya esta en memoria
             file_table_entry->file_name = new char[strlen(name)+1];
             sprintf(file_table_entry->file_name, "%s", name);
             file_table_entry->numThreadsUsingFile = 1;
