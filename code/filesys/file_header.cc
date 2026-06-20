@@ -41,19 +41,21 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {
     ASSERT(freeMap != nullptr);
 
+    // TODO: encerrar todo esto en un lock
+
     if (fileSize > MAX_FILE_SIZE) {
         return false;
     }
 
     raw.numBytes = fileSize;
     raw.numSectors = DivRoundUp(fileSize, SECTOR_SIZE);
-    if (freeMap->CountClear() < raw.numSectors) {
+    unsigned num_one_indirect_table = DivRoundUp(raw.numSectors, (unsigned)(SECTOR_SIZE / sizeof (int)));
+    if (freeMap->CountClear() < raw.numSectors + 1 + num_one_indirect_table) {
         return false;  // Not enough space.
     }
 
-    for (unsigned i = 0; i < raw.numSectors; i++) {
-        raw.dataSectors[i] = freeMap->Find();
-    }
+    raw.double_table = new DoubleIndirectTable(freeMap, num_one_indirect_table, raw.numSectors);
+
     return true;
 }
 
@@ -65,10 +67,7 @@ FileHeader::Deallocate(Bitmap *freeMap)
 {
     ASSERT(freeMap != nullptr);
 
-    for (unsigned i = 0; i < raw.numSectors; i++) {
-        ASSERT(freeMap->Test(raw.dataSectors[i]));  // ought to be marked!
-        freeMap->Clear(raw.dataSectors[i]);
-    }
+    raw.double_table->DeallocateAllSectors(freeMap);
 }
 
 /// Fetch contents of file header from disk.
@@ -98,7 +97,7 @@ FileHeader::WriteBack(unsigned sector)
 unsigned
 FileHeader::ByteToSector(unsigned offset)
 {
-    return raw.dataSectors[offset / SECTOR_SIZE];
+    return raw.double_table->ByteToSector(offset);
 }
 
 /// Return the number of bytes in the file.
@@ -125,12 +124,12 @@ FileHeader::Print(const char *title)
            "    block indexes: ",
            raw.numBytes);
 
-    for (unsigned i = 0; i < raw.numSectors; i++) {
-        printf("%u ", raw.dataSectors[i]);
-    }
+    raw.double_table->Print();
     printf("\n");
 
-    for (unsigned i = 0, k = 0; i < raw.numSectors; i++) {
+    // TODO::
+
+    /*for (unsigned i = 0, k = 0; i < raw.numSectors; i++) {
         printf("    contents of block %u:\n", raw.dataSectors[i]);
         synchDisk->ReadSector(raw.dataSectors[i], data);
         for (unsigned j = 0; j < SECTOR_SIZE && k < raw.numBytes; j++, k++) {
@@ -141,7 +140,7 @@ FileHeader::Print(const char *title)
             }
         }
         printf("\n");
-    }
+    }*/
     delete [] data;
 }
 

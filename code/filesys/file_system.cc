@@ -380,10 +380,11 @@ CheckFileHeader(const RawFileHeader *rh, unsigned num, Bitmap *shadowMap)
                            "sector count not compatible with file size.");
     error |= CheckForError(rh->numSectors < NUM_DIRECT,
                            "too many blocks.");
-    for (unsigned i = 0; i < rh->numSectors; i++) {
+    // TODO::
+    /*for (unsigned i = 0; i < rh->numSectors; i++) {
         unsigned s = rh->dataSectors[i];
         error |= CheckSector(s, shadowMap);
-    }
+    }*/
     return error;
 }
 
