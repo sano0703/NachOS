@@ -18,6 +18,8 @@ class OneIndirectTable {
 
     void Print();
 
+    //TODO writeback, fetchfrom
+
     private:
         unsigned dataSectors[SECTOR_SIZE / sizeof (int)];
         unsigned sector;
