@@ -19,6 +19,10 @@ class DoubleIndirectTable {
 
     void Print();
 
+    unsigned GetSector() const;
+
+    //TODO writeback, fetchfrom
+
     private:
         OneIndirectTable *one_indirect_tables[SECTOR_SIZE / sizeof (int)];
         unsigned sector;

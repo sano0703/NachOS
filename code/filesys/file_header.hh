@@ -65,6 +65,7 @@ public:
 
 private:
     RawFileHeader raw;
+    DoubleIndirectTable* double_table;
 };
 
 

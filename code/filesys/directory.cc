@@ -41,6 +41,7 @@ Directory::Directory(unsigned size)
     raw.tableSize = size;
     for (unsigned i = 0; i < raw.tableSize; i++) {
         raw.table[i].inUse = false;
+        raw.table[i].fileSize = 0;
     }
 }
 
@@ -127,6 +128,7 @@ Directory::Add(const char *name, int newSector)
             raw.table[i].inUse = true;
             strncpy(raw.table[i].name, name, FILE_NAME_MAX_LEN);
             raw.table[i].sector = newSector;
+            raw.table[i].fileSize = 0;
             return true;
         }
     }

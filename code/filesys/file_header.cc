@@ -54,7 +54,8 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
         return false;  // Not enough space.
     }
 
-    raw.double_table = new DoubleIndirectTable(freeMap, num_one_indirect_table, raw.numSectors);
+    double_table = new DoubleIndirectTable(freeMap, num_one_indirect_table, raw.numSectors);
+    raw.double_table_sector = double_table->GetSector();
 
     return true;
 }
@@ -67,7 +68,8 @@ FileHeader::Deallocate(Bitmap *freeMap)
 {
     ASSERT(freeMap != nullptr);
 
-    raw.double_table->DeallocateAllSectors(freeMap);
+    double_table->DeallocateAllSectors(freeMap);
+    raw.double_table_sector = 0; //TODO:: revisar si 0 o -1
 }
 
 /// Fetch contents of file header from disk.
@@ -97,7 +99,7 @@ FileHeader::WriteBack(unsigned sector)
 unsigned
 FileHeader::ByteToSector(unsigned offset)
 {
-    return raw.double_table->ByteToSector(offset);
+    return double_table->ByteToSector(offset);
 }
 
 /// Return the number of bytes in the file.
@@ -124,7 +126,7 @@ FileHeader::Print(const char *title)
            "    block indexes: ",
            raw.numBytes);
 
-    raw.double_table->Print();
+    double_table->Print();
     printf("\n");
 
     // TODO::

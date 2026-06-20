@@ -17,7 +17,7 @@ const unsigned MAX_FILE_SIZE = NUM_DIRECT * SECTOR_SIZE;
 struct RawFileHeader {
     unsigned numBytes;  ///< Number of bytes in the file.
     unsigned numSectors;  ///< Number of data sectors in the file.
-    DoubleIndirectTable *double_table;  ///< Disk sector numbers for each data
+    unsigned double_table_sector;  ///< Disk sector numbers for each data
                                        ///< block in the file.
 };
 

@@ -118,6 +118,8 @@ public:
   private:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
+
+    //TODO:: puntero a filetableentry
 };
 
 #endif

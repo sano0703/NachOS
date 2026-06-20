@@ -7,7 +7,7 @@ OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
     numDataSectors = _numDataSectors;
 
     for (int i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
-        dataSectors[i] = 0;
+        dataSectors[i] = 0; //TODO:: revisar si 0 o -1
     }
 
     for (int i = 0; i < numDataSectors; i++) {

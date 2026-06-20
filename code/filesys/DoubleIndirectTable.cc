@@ -64,3 +64,8 @@ DoubleIndirectTable::Print() {
         
     }
 }
+
+unsigned 
+DoubleIndirectTable::GetSector() const{
+    return sector;
+}

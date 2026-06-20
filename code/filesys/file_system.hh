@@ -50,6 +50,7 @@ struct FileTableEntry {
     bool readyToRemove;
     char *file_name;
     Lock *lock;
+    //TODO puntero a double ind table con su lock
 };
 
 
@@ -132,7 +133,7 @@ public:
     ~FileSystem();
 
     /// Create a file (UNIX `creat`).
-    bool Create(const char *name, unsigned initialSize);
+    bool Create(const char *name);
 
     /// Open a file (UNIX `open`).
     OpenFile *Open(const char *name);
