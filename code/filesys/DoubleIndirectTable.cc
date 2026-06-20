@@ -51,8 +51,9 @@ unsigned
 DoubleIndirectTable::ByteToSector(unsigned offset) {
     ASSERT(offset < MAX_FILE_SIZE);
     unsigned numPointersPerSectors = SECTOR_SIZE / sizeof (int);
-    unsigned index_one_direct_table = (offset / SECTOR_SIZE) / numPointersPerSectors;
-    return one_indirect_tables[index_one_direct_table]->ByteToSector(index_one_direct_table % numPointersPerSectors);
+    unsigned sector = (offset / SECTOR_SIZE) ;
+    unsigned index_one_direct_table = sector / numPointersPerSectors;
+    return one_indirect_tables[index_one_direct_table]->ByteToSector(sector % numPointersPerSectors);
 }
 
 void 
