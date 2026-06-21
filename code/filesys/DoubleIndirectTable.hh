@@ -3,7 +3,7 @@
 
 #include "OneIndirectTable.hh"
 #include "machine/disk.hh"
-#include "lib/bitmap.hh"
+class Bitmap;
 
 class DoubleIndirectTable {
 

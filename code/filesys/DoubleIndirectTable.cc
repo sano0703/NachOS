@@ -1,5 +1,6 @@
 #include "DoubleIndirectTable.hh"
 #include "raw_file_header.hh"
+#include "lib/bitmap.hh"
 
 DoubleIndirectTable::DoubleIndirectTable(Bitmap *freeMap, unsigned _num_one_indirect_table, unsigned numSectors) {
     sector = freeMap->Find();
@@ -10,11 +11,11 @@ DoubleIndirectTable::DoubleIndirectTable(Bitmap *freeMap, unsigned _num_one_indi
 
     unsigned numPointersPerSectors = SECTOR_SIZE / sizeof (int);
 
-    for (int i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         one_indirect_tables[i] = nullptr;
     }
 
-    for (int i = 0; i < num_one_indirect_table; i++) {
+    for (unsigned i = 0; i < num_one_indirect_table; i++) {
         if (numSectorsLeft > numPointersPerSectors) {
             one_indirect_tables[i] = new OneIndirectTable(freeMap, numPointersPerSectors);
             numSectorsLeft -= numPointersPerSectors;
@@ -51,20 +52,21 @@ DoubleIndirectTable::DeallocateAllSectors(Bitmap *freeMap) {
 
     freeMap->Clear(sector);
 
+    return true;
+
 }
 
 unsigned 
 DoubleIndirectTable::ByteToSector(unsigned offset) {
     ASSERT(offset < MAX_FILE_SIZE);
     unsigned numPointersPerSectors = SECTOR_SIZE / sizeof (int);
-    unsigned sector = (offset / SECTOR_SIZE) ;
-    unsigned index_one_direct_table = sector / numPointersPerSectors;
+    unsigned index_one_direct_table = (offset / SECTOR_SIZE) / numPointersPerSectors;
     return one_indirect_tables[index_one_direct_table]->ByteToSector(sector % numPointersPerSectors);
 }
 
 void 
 DoubleIndirectTable::Print() {
-    for (int i = 0; i < num_one_indirect_table; i++) {
+    for (unsigned i = 0; i < num_one_indirect_table; i++) {
         if (one_indirect_tables[i] != nullptr) {
             one_indirect_tables[i]->Print();
         }        

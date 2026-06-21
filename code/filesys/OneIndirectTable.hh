@@ -2,7 +2,7 @@
 #define NACHOS_FILESYS_ONEINDIRECTTABLE__HH
 
 #include "machine/disk.hh"
-#include "lib/bitmap.hh"
+class Bitmap;
 
 class OneIndirectTable {
 

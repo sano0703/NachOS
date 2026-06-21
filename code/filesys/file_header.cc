@@ -50,6 +50,7 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
     raw.numBytes = fileSize;
     raw.numSectors = DivRoundUp(fileSize, SECTOR_SIZE);
     unsigned num_one_indirect_table = DivRoundUp(raw.numSectors, (unsigned)(SECTOR_SIZE / sizeof (int)));
+    // El +1 es por el sector que ocupa la double indirect table
     if (freeMap->CountClear() < raw.numSectors + 1 + num_one_indirect_table) {
         return false;  // Not enough space.
     }

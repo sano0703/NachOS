@@ -2,17 +2,18 @@
 #include "threads/system.hh"
 #include <ctype.h>
 #include <cstdio>
+#include "lib/bitmap.hh"
 
 OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
     sector = freeMap->Find();
 
     numDataSectors = _numDataSectors;
 
-    for (int i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         dataSectors[i] = 0; //TODO:: revisar si 0 o -1
     }
 
-    for (int i = 0; i < numDataSectors; i++) {
+    for (unsigned i = 0; i < numDataSectors; i++) {
         dataSectors[i] = freeMap->Find();
     } 
 }
@@ -25,12 +26,14 @@ bool
 OneIndirectTable::DeallocateDataSectors(Bitmap *freeMap) {
     ASSERT(freeMap->Test(sector));
 
-    for (int i = 0; i < numDataSectors; i++) {
+    for (unsigned i = 0; i < numDataSectors; i++) {
         ASSERT(freeMap->Test(dataSectors[i]));
         freeMap->Clear(dataSectors[i]);
     }
 
     freeMap->Clear(sector);
+
+    return true;
 }
 
 unsigned 
@@ -40,7 +43,7 @@ OneIndirectTable::ByteToSector(unsigned offset) {
 
 void 
 OneIndirectTable::Print() {
-    for (int i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         printf("%u ", dataSectors[i]);
     }
 }

@@ -162,6 +162,8 @@ public:
 
     bool DeleteFileTableEntry(FileTableEntry *file_table_entry);
 
+    FileTableEntry *CreateFileTableEntry(int sector, const char *file_name) const;
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.

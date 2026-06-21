@@ -21,9 +21,9 @@
 
 
 #include "lib/utility.hh"
-#include "file_system.hh"
 
 class Lock;
+class FileTableEntry;
 
 #ifdef FILESYS_STUB  // Temporarily implement calls to Nachos file system as
                      // calls to UNIX!  See definitions listed under `#else`.
@@ -93,7 +93,7 @@ class OpenFile {
 public:
 
     /// Open a file whose header is located at `sector` on the disk.
-    OpenFile(int sector, FileTableEntry *entry);
+    OpenFile(FileHeader *_hdr, FileTableEntry *entry);
 
     /// Close the file.
     ~OpenFile();
