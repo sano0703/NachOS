@@ -4,29 +4,34 @@
 #include <cstdio>
 #include "lib/bitmap.hh"
 
-bool OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
+unsigned OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
     sector = freeMap->Find();
 
-    numDataSectors = _numDataSectors;
+    numDataSectors = 0;
 
     for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         dataSectors[i] = 0; //TODO:: revisar si 0 o -1
     }
 
-    for (unsigned i = 0; i < numDataSectors; i++) {
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        if (_numDataSectors == 0) break;
         dataSectors[i] = freeMap->Find();
+        _numDataSectors--;
+        numDataSectors++;
     }
     
-    return true;
+    return numDataSectors;
 }
 
 void
 OneIndirectTable::Deallocate(Bitmap *freeMap) {
     ASSERT(freeMap->Test(sector));
 
-    for (unsigned i = 0; i < numDataSectors; i++) {
-        ASSERT(freeMap->Test(dataSectors[i]));
-        freeMap->Clear(dataSectors[i]);
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        if (dataSectors[i] > 0) {
+            ASSERT(freeMap->Test(dataSectors[i]));
+            freeMap->Clear(dataSectors[i]);
+        }
     }
 
     freeMap->Clear(sector);
@@ -103,4 +108,26 @@ OneIndirectTable::FetchFrom(unsigned _sector) {
     
     delete raw;
 
+}
+
+unsigned 
+OneIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
+
+    // TODO:: chequear que hay suficientes sectores libres
+
+    unsigned numSectorsLeft = numSectors;
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+
+        if (numSectorsLeft == 0) break;
+
+        if (dataSectors[i] == 0) {
+            dataSectors[i] = freeMap->Find();
+            numDataSectors++;
+            numSectorsLeft--;
+        }
+        
+    }
+
+    return numSectors - numSectorsLeft;
 }

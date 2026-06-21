@@ -24,11 +24,13 @@ bool DoubleIndirectTable::Allocate(Bitmap *freeMap, unsigned _num_one_indirect_t
             continue;
         }
 
-        if (numSectorsLeft <= numPointersPerSectors) {
+        if (numSectorsLeft > 0 && numSectorsLeft <= numPointersPerSectors) {
             one_indirect_tables[i] = new OneIndirectTable;
             one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
-            numSectorsLeft = 0;
+            break;
         }
+
+        break;
         
     }
 
@@ -118,4 +120,29 @@ DoubleIndirectTable::FetchFrom(unsigned _sector) {
 
     delete raw;
 
+}
+
+unsigned
+DoubleIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
+
+    // TODO:: chequear que hay suficientes sectores libres
+
+    unsigned numSectorsLeft = numSectors;
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+
+        if (numSectorsLeft == 0) break;
+
+        if (one_indirect_tables[i] == nullptr) {
+            one_indirect_tables[i] = new OneIndirectTable;
+            num_one_indirect_table++;
+            numSectorsLeft -= one_indirect_tables[i]->Allocate(freeMap, numSectorsLeft);
+            continue;
+        }
+
+        numSectorsLeft -= one_indirect_tables[i]->AddSectors(freeMap, numSectorsLeft);
+        
+    }
+
+    return numSectors - numSectorsLeft;
 }

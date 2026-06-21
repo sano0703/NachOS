@@ -29,7 +29,7 @@ class DoubleIndirectTable {
 
     void FetchFrom(unsigned _sector);
 
-    //TODO writeback, fetchfrom
+    unsigned AddSectors(Bitmap *freeMap, unsigned numSectors); // Retorna la cantidad de sectores agregados
 
     private:
         OneIndirectTable *one_indirect_tables[SECTOR_SIZE / sizeof (int)];

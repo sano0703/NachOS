@@ -41,7 +41,7 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {
     ASSERT(freeMap != nullptr);
 
-    // TODO: encerrar todo esto en un lock
+    // TODO: encerrar en un lock la funcion que llama a esta funcion y no soltarlo hasta que se haga el WriteBack
 
     if (fileSize > MAX_FILE_SIZE) {
         return false;
@@ -88,7 +88,7 @@ void
 FileHeader::FetchFrom(unsigned sector)
 {
     synchDisk->ReadSector(sector, (char *) &raw);
-    // TODO:: Hacer doubleTable->FetchFrom para cargar la double table en memoria en este header
+    double_table->FetchFrom(raw.double_table_sector);
 }
 
 /// Write the modified contents of the file header back to disk.
@@ -98,6 +98,7 @@ void
 FileHeader::WriteBack(unsigned sector)
 {
     synchDisk->WriteSector(sector, (char *) &raw);
+    double_table->WriteBack();
     // TODO:: flushear a disco tambien la double table y las one indirect table,
     // con doubleTable->WriteBack
 }

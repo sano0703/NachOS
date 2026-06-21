@@ -12,7 +12,7 @@ class OneIndirectTable {
 
     public:
 
-    bool Allocate(Bitmap *freeMap, unsigned numDataSectors);
+    unsigned Allocate(Bitmap *freeMap, unsigned numDataSectors); // retorna la cantidad de sectores alocados
 
     void Deallocate(Bitmap *freeMap);
 
@@ -27,6 +27,8 @@ class OneIndirectTable {
     void WriteBack() const;
 
     void FetchFrom(unsigned _sector);
+
+    unsigned AddSectors(Bitmap *freeMap, unsigned numSectors); // Retorna la cantidad de sectores agregados
 
     private:
         unsigned dataSectors[SECTOR_SIZE / sizeof (int)];

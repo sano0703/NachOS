@@ -79,7 +79,7 @@ OpenFile::Write(const char *into, unsigned numBytes)
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
 
-    // TODO:: modificar cantidad de bytes del header del file y flushearlo a disco (al header).
+    // TODO:: modificar cantidad de bytes del header del file y flushearlo a disco (al header junto a tablas).
 
     return result;
 }
