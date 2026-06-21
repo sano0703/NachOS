@@ -73,9 +73,6 @@ FileSystem::FileSystem(bool format)
 
     for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) file_table[i] = nullptr;
 
-    FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap");
-    FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory");
-
     if (format) {
         Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
         Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
@@ -108,8 +105,14 @@ FileSystem::FileSystem(bool format)
         // The file system operations assume these two files are left open
         // while Nachos is running.
 
-        freeMapFile   = new OpenFile(file_table_entry_freeMap->hdr, file_table_entry_freeMap);
-        directoryFile = new OpenFile(file_table_entry_directory->hdr, file_table_entry_directory);
+        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
+
+        freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
+        directoryFile = new OpenFile(dirH, file_table_entry_directory);
+
+        InsertFileTableEntry(file_table_entry_freeMap);
+        InsertFileTableEntry(file_table_entry_directory);
 
         // Once we have the files “open”, we can write the initial version of
         // each file back to disk.  The directory at this point is completely
@@ -134,11 +137,17 @@ FileSystem::FileSystem(bool format)
         // If we are not formatting the disk, just open the files
         // representing the bitmap and directory; these are left open while
         // Nachos is running.
-        freeMapFile   = new OpenFile(file_table_entry_freeMap->hdr, file_table_entry_freeMap);
-        directoryFile = new OpenFile(file_table_entry_directory->hdr, file_table_entry_directory);
+        FileHeader *mapH = new FileHeader;
+        FileHeader *dirH = new FileHeader;
+        mapH->FetchFrom(FREE_MAP_SECTOR);
+        dirH->FetchFrom(DIRECTORY_SECTOR);
+        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
+        freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
+        directoryFile = new OpenFile(dirH, file_table_entry_directory);
+        InsertFileTableEntry(file_table_entry_freeMap);
+        InsertFileTableEntry(file_table_entry_directory);
     }
-    InsertFileTableEntry(file_table_entry_freeMap);
-    InsertFileTableEntry(file_table_entry_directory);
 }
 
 FileSystem::~FileSystem()
@@ -244,8 +253,10 @@ FileSystem::Open(const char *name)
         }
         if (file_table_entry == nullptr) {
             // Creamos la entrada en la file table
-            file_table_entry = CreateFileTableEntry(sector, name);
-            openFile = new OpenFile(file_table_entry->hdr, file_table_entry);  // `name` was found in directory.
+            FileHeader *hdr = new FileHeader;
+            hdr->FetchFrom(sector);
+            file_table_entry = CreateFileTableEntry(sector, name, hdr);
+            openFile = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
             if (!InsertFileTableEntry(file_table_entry)) {
                 // no hay mas espacio en la tabla
                 delete openFile;
@@ -653,7 +664,7 @@ FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
 }
 
 FileTableEntry *
-FileSystem::CreateFileTableEntry(int sector, const char *file_name) const {
+FileSystem::CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const {
     FileTableEntry *file_table_entry = new FileTableEntry;
     file_table_entry->lock = new Lock("");
     file_table_entry->file_name = new char[strlen(file_name)+1];
@@ -661,7 +672,5 @@ FileSystem::CreateFileTableEntry(int sector, const char *file_name) const {
     file_table_entry->numThreadsUsingFile = 1;
     file_table_entry->readyToRemove = false;
     file_table_entry->sector = sector;
-    FileHeader *hdr = new FileHeader;
-    hdr->FetchFrom(sector);
     file_table_entry->hdr = hdr;
 }

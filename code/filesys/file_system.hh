@@ -49,7 +49,7 @@ struct FileTableEntry {
     int sector;
     bool readyToRemove;
     char *file_name;
-    Lock *lock;
+    Lock *lock; // lock para cualquier operacion que se realice sobre el archivo
     FileHeader *hdr;
 };
 
@@ -162,7 +162,7 @@ public:
 
     bool DeleteFileTableEntry(FileTableEntry *file_table_entry);
 
-    FileTableEntry *CreateFileTableEntry(int sector, const char *file_name) const;
+    FileTableEntry *CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const;
 
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
