@@ -57,6 +57,10 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
     double_table = new DoubleIndirectTable(freeMap, num_one_indirect_table, raw.numSectors);
     raw.double_table_sector = double_table->GetSector();
 
+    // TODO:: Al momento de alocar mas memoria y modificar la double table y las one indirect table,
+    // hacer un writeBack de las tablas para flushear a disco los cambios. Esto se deberia hacer fuera de esta funcion,
+    // en open file, cuando se escribe y se aloca memoria, ahi hacer writeBack del header y las tablas.
+
     return true;
 }
 
@@ -70,6 +74,9 @@ FileHeader::Deallocate(Bitmap *freeMap)
 
     double_table->DeallocateAllSectors(freeMap);
     raw.double_table_sector = 0; //TODO:: revisar si 0 o -1
+    delete double_table; // TODO:: ver si esta bien dealocar la tabla aca
+    double_table = nullptr;
+    // solo debemos flusheamos los cambios del header, las tablas las liberamos en el bitmap
 }
 
 /// Fetch contents of file header from disk.
@@ -79,6 +86,7 @@ void
 FileHeader::FetchFrom(unsigned sector)
 {
     synchDisk->ReadSector(sector, (char *) &raw);
+    // TODO:: Hacer doubleTable->FetchFrom para cargar la double table en memoria en este header
 }
 
 /// Write the modified contents of the file header back to disk.
@@ -88,6 +96,8 @@ void
 FileHeader::WriteBack(unsigned sector)
 {
     synchDisk->WriteSector(sector, (char *) &raw);
+    // TODO:: flushear a disco tambien la double table y las one indirect table,
+    // con doubleTable->WriteBack
 }
 
 /// Return which disk sector is storing a particular byte within the file.

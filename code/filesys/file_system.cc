@@ -70,13 +70,14 @@ static const unsigned DIRECTORY_SECTOR = 1;
 FileSystem::FileSystem(bool format)
 {
     DEBUG('f', "Initializing the file system.\n");
+
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) file_table[i] = nullptr;
+
     if (format) {
         Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
         Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
         FileHeader *mapH    = new FileHeader;
         FileHeader *dirH    = new FileHeader;
-
-        for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) file_table[i] = nullptr;
 
         DEBUG('f', "Formatting the file system.\n");
 
@@ -237,16 +238,18 @@ FileSystem::Open(const char *name)
             openFile = nullptr;
         }
         if (file_table_entry == nullptr) {
-            openFile = new OpenFile(sector, file_table_entry);  // `name` was found in directory.
+            // Creamos la entrada en la file table
             file_table_entry = new FileTableEntry;
             file_table_entry->lock = new Lock("");
-            file_table_entry->doubleTableLock = new Lock("");
-            file_table_entry->double_table = nullptr; //TODO: ver cuando asignar, chequear si ya esta en memoria
             file_table_entry->file_name = new char[strlen(name)+1];
             sprintf(file_table_entry->file_name, "%s", name);
             file_table_entry->numThreadsUsingFile = 1;
             file_table_entry->readyToRemove = false;
             file_table_entry->sector = sector;
+            hdr = new FileHeader;
+            hdr->FetchFrom(sector);
+            file_table_entry->hdr = hdr;
+            openFile = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
             if (!InsertFileTableEntry(file_table_entry)) {
                 // no hay mas espacio en la tabla
                 delete openFile;
@@ -637,6 +640,7 @@ FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
 
         delete file_table[i]->lock;
         delete [] file_table[i]->file_name;
+        delete file_table[i]->hdr;
 
         delete file_table[i];
 

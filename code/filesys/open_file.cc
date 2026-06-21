@@ -22,20 +22,18 @@
 /// memory while the file is open.
 ///
 /// * `sector` is the location on disk of the file header for this file.
-OpenFile::OpenFile(int sector, FileTableEntry *entry)
+OpenFile::OpenFile(FileHeader *_hdr, FileTableEntry *entry)
 {
-    hdr = new FileHeader;
-    hdr->FetchFrom(sector);
+    hdr = _hdr;
     seekPosition = 0;
-    file_table = entry;
+    file_table_entry = entry;
 
 }
 
 /// Close a Nachos file, de-allocating any in-memory data structures.
 OpenFile::~OpenFile()
 {
-    delete hdr;
-    delete fileEntry;
+
 }
 
 /// Change the current location within the open file -- the point at which
@@ -80,6 +78,8 @@ OpenFile::Write(const char *into, unsigned numBytes)
 
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
+
+    // TODO:: modificar cantidad de bytes del header del file y flushearlo a disco (al header).
 
     return result;
 }

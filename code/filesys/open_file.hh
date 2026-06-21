@@ -120,7 +120,7 @@ public:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
 
-    FileTableEntry *file_table;
+    FileTableEntry *file_table_entry;
 };
 
 #endif
