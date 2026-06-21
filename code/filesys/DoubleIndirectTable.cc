@@ -1,8 +1,9 @@
 #include "DoubleIndirectTable.hh"
 #include "raw_file_header.hh"
 #include "lib/bitmap.hh"
+#include "threads/system.hh"
 
-DoubleIndirectTable::DoubleIndirectTable(Bitmap *freeMap, unsigned _num_one_indirect_table, unsigned numSectors) {
+bool DoubleIndirectTable::Allocate(Bitmap *freeMap, unsigned _num_one_indirect_table, unsigned numSectors) {
     sector = freeMap->Find();
 
     num_one_indirect_table = _num_one_indirect_table;
@@ -17,42 +18,35 @@ DoubleIndirectTable::DoubleIndirectTable(Bitmap *freeMap, unsigned _num_one_indi
 
     for (unsigned i = 0; i < num_one_indirect_table; i++) {
         if (numSectorsLeft > numPointersPerSectors) {
-            one_indirect_tables[i] = new OneIndirectTable(freeMap, numPointersPerSectors);
+            one_indirect_tables[i] = new OneIndirectTable;
+            one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
             numSectorsLeft -= numPointersPerSectors;
             continue;
         }
 
         if (numSectorsLeft <= numPointersPerSectors) {
-            one_indirect_tables[i] = new OneIndirectTable(freeMap, numSectorsLeft);
+            one_indirect_tables[i] = new OneIndirectTable;
+            one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
             numSectorsLeft = 0;
         }
         
     }
 
+    return true;
+
 }
 
-DoubleIndirectTable::~DoubleIndirectTable() {
-    unsigned numPointersPerSectors = SECTOR_SIZE / sizeof(int);
-
-    for (unsigned i = 0; i < numPointersPerSectors; i++) {
-        if (one_indirect_tables[i] != nullptr) {
-            delete one_indirect_tables[i];
-        }
-    }
-}
-
-bool 
-DoubleIndirectTable::DeallocateAllSectors(Bitmap *freeMap) {
+void
+DoubleIndirectTable::Deallocate(Bitmap *freeMap) {
 
     ASSERT(freeMap->Test(sector));
 
     for (unsigned i = 0; i < num_one_indirect_table; i++) {
-        one_indirect_tables[i]->DeallocateDataSectors(freeMap);
+        one_indirect_tables[i]->Deallocate(freeMap);
+        delete one_indirect_tables[i];
     }
 
     freeMap->Clear(sector);
-
-    return true;
 
 }
 
@@ -83,6 +77,45 @@ DoubleIndirectTable::PrintData(unsigned &k, unsigned numBytes, char *data) {
 }
 
 unsigned 
-DoubleIndirectTable::GetSector() const{
+DoubleIndirectTable::GetSector() const {
     return sector;
+}
+
+void 
+DoubleIndirectTable::WriteBack() const {
+
+    RawDoubleIndirectTable *raw = new RawDoubleIndirectTable;
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        raw->one_indirect_tables[i] = 0; // TODO:: ver si esto esta bien
+        if (one_indirect_tables[i] != nullptr) {
+            raw->one_indirect_tables[i] = one_indirect_tables[i]->GetSector();
+            one_indirect_tables[i]->WriteBack(); // TODO:: idealmente no hacer flush de todas las tablas, solo de las necesarias
+        }
+    }
+
+    synchDisk->WriteSector(sector, (char *)raw);
+    delete raw;
+}
+
+void 
+DoubleIndirectTable::FetchFrom(unsigned _sector) {
+    sector = _sector;
+    num_one_indirect_table = 0;
+    RawDoubleIndirectTable *raw = new RawDoubleIndirectTable;
+    synchDisk->ReadSector(sector, (char *)raw);
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+
+        one_indirect_tables[i] = nullptr;
+
+        if (raw->one_indirect_tables[i] > 0) {
+            one_indirect_tables[i] = new OneIndirectTable;
+            one_indirect_tables[i]->FetchFrom(raw->one_indirect_tables[i]);
+            num_one_indirect_table++;
+        }
+    }
+
+    delete raw;
+
 }

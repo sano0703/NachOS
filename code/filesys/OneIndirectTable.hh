@@ -4,15 +4,17 @@
 #include "machine/disk.hh"
 class Bitmap;
 
+struct RawOneIndirectTable {
+    unsigned dataSectors[SECTOR_SIZE / sizeof (int)];
+};
+
 class OneIndirectTable {
 
     public:
 
-    OneIndirectTable(Bitmap *freeMap, unsigned numDataSectors);
+    bool Allocate(Bitmap *freeMap, unsigned numDataSectors);
 
-    ~OneIndirectTable();
-
-    bool DeallocateDataSectors(Bitmap *freeMap);
+    void Deallocate(Bitmap *freeMap);
 
     unsigned ByteToSector(unsigned offset);
 
@@ -20,7 +22,11 @@ class OneIndirectTable {
 
     void PrintData(unsigned &k, unsigned numBytes, char *data);
 
-    //TODO writeback, fetchfrom
+    unsigned GetSector() const;
+
+    void WriteBack() const;
+
+    void FetchFrom(unsigned _sector);
 
     private:
         unsigned dataSectors[SECTOR_SIZE / sizeof (int)];

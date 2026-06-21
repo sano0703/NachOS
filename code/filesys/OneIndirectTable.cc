@@ -4,7 +4,7 @@
 #include <cstdio>
 #include "lib/bitmap.hh"
 
-OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
+bool OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
     sector = freeMap->Find();
 
     numDataSectors = _numDataSectors;
@@ -15,15 +15,13 @@ OneIndirectTable::OneIndirectTable(Bitmap *freeMap, unsigned _numDataSectors) {
 
     for (unsigned i = 0; i < numDataSectors; i++) {
         dataSectors[i] = freeMap->Find();
-    } 
+    }
+    
+    return true;
 }
 
-OneIndirectTable::~OneIndirectTable() {
-    // TODO: deberia hacer algo?
-}
-
-bool
-OneIndirectTable::DeallocateDataSectors(Bitmap *freeMap) {
+void
+OneIndirectTable::Deallocate(Bitmap *freeMap) {
     ASSERT(freeMap->Test(sector));
 
     for (unsigned i = 0; i < numDataSectors; i++) {
@@ -32,8 +30,6 @@ OneIndirectTable::DeallocateDataSectors(Bitmap *freeMap) {
     }
 
     freeMap->Clear(sector);
-
-    return true;
 }
 
 unsigned 
@@ -66,4 +62,45 @@ OneIndirectTable::PrintData(unsigned &k, unsigned numBytes, char *data) {
         }
         printf("\n");
     }
+}
+
+unsigned
+OneIndirectTable::GetSector() const {
+    return sector;
+}
+
+void 
+OneIndirectTable::WriteBack() const {
+
+    RawOneIndirectTable *raw = new RawOneIndirectTable;
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        raw->dataSectors[i] = 0; // TODO:: ver si esto esta bien
+        if (dataSectors[i] > 0) {
+            raw->dataSectors[i] = dataSectors[i];
+        }
+    }
+
+    synchDisk->WriteSector(sector, (char *)raw);
+    delete raw;
+
+}
+
+void 
+OneIndirectTable::FetchFrom(unsigned _sector) {
+
+    sector = _sector;
+    numDataSectors = 0;
+
+    RawOneIndirectTable *raw = new RawOneIndirectTable;
+
+    synchDisk->ReadSector(sector, (char *)raw);
+
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        dataSectors[i] = raw->dataSectors[i]; 
+        if (dataSectors[i] > 0) numDataSectors++;
+    }
+    
+    delete raw;
+
 }

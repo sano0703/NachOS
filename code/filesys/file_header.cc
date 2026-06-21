@@ -55,7 +55,8 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
         return false;  // Not enough space.
     }
 
-    double_table = new DoubleIndirectTable(freeMap, num_one_indirect_table, raw.numSectors);
+    double_table = new DoubleIndirectTable;
+    double_table->Allocate(freeMap, num_one_indirect_table, raw.numSectors);
     raw.double_table_sector = double_table->GetSector();
 
     // TODO:: Al momento de alocar mas memoria y modificar la double table y las one indirect table,
@@ -73,7 +74,7 @@ FileHeader::Deallocate(Bitmap *freeMap)
 {
     ASSERT(freeMap != nullptr);
 
-    double_table->DeallocateAllSectors(freeMap);
+    double_table->Deallocate(freeMap);
     raw.double_table_sector = 0; //TODO:: revisar si 0 o -1
     delete double_table; // TODO:: ver si esta bien dealocar la tabla aca
     double_table = nullptr;
