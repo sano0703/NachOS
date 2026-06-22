@@ -237,7 +237,8 @@ FileSystem::Open(const char *name)
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
     OpenFile  *openFile = nullptr;
 
-    file_table_lock->Acquire();
+    file_table_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
+
 
     DEBUG('f', "Opening file %s\n", name);
     dir->FetchFrom(directoryFile);
@@ -288,7 +289,7 @@ FileSystem::Remove(const char *name)
 
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
 
-    file_table_lock->Acquire();
+    file_table_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
 
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);

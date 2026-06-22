@@ -113,7 +113,7 @@ OneIndirectTable::FetchFrom(unsigned _sector) {
 unsigned 
 OneIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
-    // TODO:: chequear que hay suficientes sectores libres
+    ASSERT(freeMap->CountClear() < numSectors);
 
     unsigned numSectorsLeft = numSectors;
 

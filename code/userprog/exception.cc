@@ -365,17 +365,17 @@ SyscallHandler(ExceptionType _et)
                 ASSERT(file_table_entry != nullptr);
                 file_table_entry->numThreadsUsingFile--;
                 if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
-                    fileSystem->DeleteFileTableEntry(file_table_entry);
+                    // nadie mas esta usando el archivo y ademas nadie puede abrirlo a partir de ahora
                     delete fd_table_entry->open_file; // cierro el archivo
+                    fileSystem->GetFileTableLock()->Release();
                     fileSystem->Remove(fd_table_entry->file_name); // elimino el archivo
                     delete [] fd_table_entry->file_name;
                     delete fd_table_entry;
-                    fileSystem->GetFileTableLock()->Release();
                     break;
                 }
                 if (file_table_entry->numThreadsUsingFile == 0) {
-                    fileSystem->DeleteFileTableEntry(file_table_entry);
                     delete fd_table_entry->open_file; // cierro el archivo
+                    fileSystem->DeleteFileTableEntry(file_table_entry);
                     delete [] fd_table_entry->file_name;
                     delete fd_table_entry;
                     fileSystem->GetFileTableLock()->Release();

@@ -57,7 +57,7 @@ DoubleIndirectTable::ByteToSector(unsigned offset) {
     ASSERT(offset < MAX_FILE_SIZE);
     unsigned numPointersPerSectors = SECTOR_SIZE / sizeof (int);
     unsigned index_one_direct_table = (offset / SECTOR_SIZE) / numPointersPerSectors;
-    return one_indirect_tables[index_one_direct_table]->ByteToSector(sector % numPointersPerSectors);
+    return one_indirect_tables[index_one_direct_table]->ByteToSector((offset / SECTOR_SIZE) % numPointersPerSectors);
 }
 
 void 
@@ -125,7 +125,7 @@ DoubleIndirectTable::FetchFrom(unsigned _sector) {
 unsigned
 DoubleIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
-    // TODO:: chequear que hay suficientes sectores libres
+    ASSERT(freeMap->CountClear() < numSectors);
 
     unsigned numSectorsLeft = numSectors;
 

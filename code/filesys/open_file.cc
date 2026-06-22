@@ -76,6 +76,9 @@ OpenFile::Write(const char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
+    // TODO:: si se intenta escribir en una posicion mayor a la del tamaño del archivo, llamar a AddSectors()
+    // para esto hay que proteger el bitmap
+
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
 

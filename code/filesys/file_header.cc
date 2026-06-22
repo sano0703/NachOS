@@ -99,8 +99,6 @@ FileHeader::WriteBack(unsigned sector)
 {
     synchDisk->WriteSector(sector, (char *) &raw);
     double_table->WriteBack();
-    // TODO:: flushear a disco tambien la double table y las one indirect table,
-    // con doubleTable->WriteBack
 }
 
 /// Return which disk sector is storing a particular byte within the file.
