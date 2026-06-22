@@ -164,6 +164,10 @@ public:
 
     FileTableEntry *CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const;
 
+    Lock *GetFreeMapLock() const;
+
+    OpenFile *GetFreeMapFile() const;
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.

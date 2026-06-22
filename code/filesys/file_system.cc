@@ -697,3 +697,13 @@ FileSystem::CreateFileTableEntry(int sector, const char *file_name, FileHeader *
     file_table_entry->sector = sector;
     file_table_entry->hdr = hdr;
 }
+
+Lock *
+FileSystem::GetFreeMapLock() const {
+    return freeMapLock;
+}
+
+OpenFile *
+FileSystem::GetFreeMapFile() const {
+    return freeMapFile;
+}

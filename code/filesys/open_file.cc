@@ -64,8 +64,12 @@ OpenFile::Read(char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
+    file_table_entry->lock->Acquire();
+
     int result = ReadAt(into, numBytes, seekPosition);
     seekPosition += result;
+
+    file_table_entry->lock->Release();
 
     return result;
 }
@@ -76,13 +80,18 @@ OpenFile::Write(const char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
-    // TODO:: si se intenta escribir en una posicion mayor a la del tamaño del archivo, llamar a AddSectors()
-    // para esto hay que proteger el bitmap
+    file_table_entry->lock->Acquire();
+
+    if (file_table_entry->hdr->FileLength() < seekPosition + numBytes) {
+        unsigned cantidad_sectores_agregar = DivRoundUp(seekPosition + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
+        file_table_entry->hdr->AddSectors(numBytes, cantidad_sectores_agregar);
+        file_table_entry->hdr->WriteBack(file_table_entry->sector);
+    }
 
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
 
-    // TODO:: modificar cantidad de bytes del header del file y flushearlo a disco (al header junto a tablas).
+    file_table_entry->lock->Release();
 
     return result;
 }

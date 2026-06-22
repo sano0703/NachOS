@@ -151,3 +151,16 @@ FileHeader::GetRaw() const
 {
     return &raw;
 }
+
+unsigned 
+FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
+    fileSystem->GetFreeMapLock()->Acquire();
+    Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+    freeMap->FetchFrom(fileSystem->GetFreeMapFile());
+    unsigned sectores_asignados = double_table->AddSectors(freeMap, numSectors);
+    freeMap->WriteBack(fileSystem->GetFreeMapFile());
+    fileSystem->GetFreeMapLock()->Release();
+    raw.numBytes = numBytes;
+    raw.numSectors = numSectors;
+    delete freeMap;
+}
