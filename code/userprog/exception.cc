@@ -152,7 +152,8 @@ SendPageToSwap(int victim) {
     AddressSpace *victimSpace = freeMemoryMap->GetOwner(victim);
     unsigned vpnVictim = freeMemoryMap->GetVpn(victim);
     char filename[64];
-    sprintf(filename, "SWAP.%ld", (long int)victimSpace->GetOwner());
+    unsigned int ultimos_caracteres_owner = (long int)victimSpace->GetOwner() & 0xFFFF;
+    sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
@@ -172,7 +173,10 @@ SendPageToSwap(int victim) {
 	    t.use = false;
         victimSpace->SetPageEntry(t);
         OpenFile* swapFile = fileSystem->Open(filename);
+        ASSERT(swapFile != nullptr);
         swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE); stats->numDiskWrites++;
+        // TODO:: flushear a disco el header del archivo (solo se hace en write)
+        // Esto para cada WriteAt que hay por ahi
         victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
         return;

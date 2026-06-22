@@ -136,7 +136,8 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     #ifdef SWAP
     SwappedPages = new Bitmap(numPages);
     char fname[64];
-    sprintf(fname, "SWAP.%ld", (long int)owner);
+    unsigned int ultimos_caracteres_owner = (long int)owner & 0xFFFF;
+    sprintf(fname, "SWAP.%04x", ultimos_caracteres_owner);
     fileSystem->Create(fname, size);
     #endif
 

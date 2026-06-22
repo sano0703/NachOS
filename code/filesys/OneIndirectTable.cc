@@ -57,7 +57,7 @@ OneIndirectTable::ByteToSector(unsigned offset) {
 void 
 OneIndirectTable::Print() {
     for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
-        printf("%u ", dataSectors[i]);
+        if (dataSectors[i] != 0) printf("%u ", dataSectors[i]);
     }
 }
 
