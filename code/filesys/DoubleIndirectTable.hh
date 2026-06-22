@@ -13,6 +13,9 @@ class DoubleIndirectTable {
 
     public:
 
+    DoubleIndirectTable();
+    ~DoubleIndirectTable();
+
     bool Allocate(Bitmap *freeMap, unsigned _num_one_indirect_table, unsigned numSectors);
 
     void Deallocate(Bitmap *freeMap);

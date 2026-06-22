@@ -12,6 +12,10 @@ class OneIndirectTable {
 
     public:
 
+    OneIndirectTable();
+
+    ~OneIndirectTable();
+
     unsigned Allocate(Bitmap *freeMap, unsigned numDataSectors); // retorna la cantidad de sectores alocados
 
     void Deallocate(Bitmap *freeMap);

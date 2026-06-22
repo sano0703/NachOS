@@ -3,6 +3,18 @@
 #include "lib/bitmap.hh"
 #include "threads/system.hh"
 
+DoubleIndirectTable::DoubleIndirectTable() {
+    sector = 0;
+    num_one_indirect_table = 0;
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        one_indirect_tables[i] = nullptr;
+    }
+}
+
+DoubleIndirectTable::~DoubleIndirectTable() {
+    
+}
+
 bool DoubleIndirectTable::Allocate(Bitmap *freeMap, unsigned _num_one_indirect_table, unsigned numSectors) {
     sector = freeMap->Find();
 
@@ -18,14 +30,14 @@ bool DoubleIndirectTable::Allocate(Bitmap *freeMap, unsigned _num_one_indirect_t
 
     for (unsigned i = 0; i < num_one_indirect_table; i++) {
         if (numSectorsLeft > numPointersPerSectors) {
-            one_indirect_tables[i] = new OneIndirectTable;
+            one_indirect_tables[i] = new OneIndirectTable();
             one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
             numSectorsLeft -= numPointersPerSectors;
             continue;
         }
 
         if (numSectorsLeft > 0 && numSectorsLeft <= numPointersPerSectors) {
-            one_indirect_tables[i] = new OneIndirectTable;
+            one_indirect_tables[i] = new OneIndirectTable();
             one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
             break;
         }

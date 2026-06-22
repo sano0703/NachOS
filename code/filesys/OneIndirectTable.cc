@@ -4,6 +4,18 @@
 #include <cstdio>
 #include "lib/bitmap.hh"
 
+OneIndirectTable::OneIndirectTable() {
+    sector = 0;
+    numDataSectors = 0;
+    for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
+        dataSectors[i] = 0; //TODO:: revisar si 0 o -1
+    }
+}
+
+OneIndirectTable::~OneIndirectTable() {
+
+}
+
 unsigned OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
     sector = freeMap->Find();
 

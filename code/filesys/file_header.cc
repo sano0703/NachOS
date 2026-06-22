@@ -55,7 +55,7 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
         return false;  // Not enough space.
     }
 
-    double_table = new DoubleIndirectTable;
+    double_table = new DoubleIndirectTable();
     double_table->Allocate(freeMap, num_one_indirect_table, raw.numSectors);
     raw.double_table_sector = double_table->GetSector();
 
@@ -87,6 +87,7 @@ FileHeader::Deallocate(Bitmap *freeMap)
 void
 FileHeader::FetchFrom(unsigned sector)
 {
+    double_table = new DoubleIndirectTable();
     synchDisk->ReadSector(sector, (char *) &raw);
     double_table->FetchFrom(raw.double_table_sector);
 }
