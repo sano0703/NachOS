@@ -82,10 +82,12 @@ OpenFile::Write(const char *into, unsigned numBytes)
 
     file_table_entry->lock->Acquire();
 
-    if (file_table_entry->hdr->FileLength() < seekPosition + numBytes) {
+    if (file_table_entry->hdr->NumSectors() * SECTOR_SIZE < seekPosition + numBytes) {
         unsigned cantidad_sectores_agregar = DivRoundUp(seekPosition + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
-        file_table_entry->hdr->AddSectors(numBytes, cantidad_sectores_agregar);
+        file_table_entry->hdr->AddSectors(seekPosition + numBytes, cantidad_sectores_agregar);
         file_table_entry->hdr->WriteBack(file_table_entry->sector);
+    } else {
+        file_table_entry->hdr->SetFileLength(file_table_entry->sector, seekPosition + numBytes);
     }
 
     int result = WriteAt(into, numBytes, seekPosition);

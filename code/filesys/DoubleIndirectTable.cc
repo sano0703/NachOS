@@ -137,7 +137,7 @@ DoubleIndirectTable::FetchFrom(unsigned _sector) {
 unsigned
 DoubleIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
-    ASSERT(freeMap->CountClear() < numSectors);
+    ASSERT(freeMap->CountClear() >= numSectors);
 
     unsigned numSectorsLeft = numSectors;
 
