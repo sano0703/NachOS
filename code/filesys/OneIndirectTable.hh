@@ -34,6 +34,8 @@ class OneIndirectTable {
 
     unsigned AddSectors(Bitmap *freeMap, unsigned numSectors); // Retorna la cantidad de sectores agregados
 
+    bool CheckSectors(Bitmap *shadowMap, bool (*check)(unsigned, Bitmap*));
+
     private:
         unsigned dataSectors[SECTOR_SIZE / sizeof (int)];
         unsigned sector;

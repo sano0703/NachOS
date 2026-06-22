@@ -158,3 +158,14 @@ DoubleIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
     return numSectors - numSectorsLeft;
 }
+
+bool DoubleIndirectTable::CheckSectors(Bitmap *shadowMap, bool (*check)(unsigned, Bitmap*)) {
+    bool error = false;
+    error |= check(sector, shadowMap);
+    for (unsigned i = 0; i < num_one_indirect_table; i++) {
+        if (one_indirect_tables[i] != nullptr) {
+            error |= one_indirect_tables[i]->CheckSectors(shadowMap, check);
+        }
+    }
+    return error;
+}

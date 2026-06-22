@@ -41,8 +41,6 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {
     ASSERT(freeMap != nullptr);
 
-    // TODO: encerrar en un lock la funcion que llama a esta funcion y no soltarlo hasta que se haga el WriteBack
-
     if (fileSize > MAX_FILE_SIZE) {
         return false;
     }
@@ -58,10 +56,6 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
     double_table = new DoubleIndirectTable();
     double_table->Allocate(freeMap, num_one_indirect_table, raw.numSectors);
     raw.double_table_sector = double_table->GetSector();
-
-    // TODO:: Al momento de alocar mas memoria y modificar la double table y las one indirect table,
-    // hacer un writeBack de las tablas para flushear a disco los cambios. Esto se deberia hacer fuera de esta funcion,
-    // en open file, cuando se escribe y se aloca memoria, ahi hacer writeBack del header y las tablas.
 
     return true;
 }

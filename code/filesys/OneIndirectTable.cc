@@ -143,3 +143,16 @@ OneIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
     return numSectors - numSectorsLeft;
 }
+
+
+bool OneIndirectTable::CheckSectors(Bitmap *shadowMap, bool (*check)(unsigned, Bitmap*)) {
+    bool error = false;
+    error |= check(sector, shadowMap);
+
+    for (unsigned i = 0; i < numDataSectors; i++) {
+        if (dataSectors[i] > 0) {
+            error |= check(dataSectors[i], shadowMap);
+        }
+    }
+    return error;
+}
