@@ -73,6 +73,10 @@ FileSystem::FileSystem(bool format)
 
     for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) file_table[i] = nullptr;
 
+    file_table_lock = new Lock("file_table_lock");
+    directoryLock = new Lock("root_directory_lock");
+    freeMapLock = new Lock("free_map_lock");
+
     if (format) {
         Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
         Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
@@ -154,6 +158,9 @@ FileSystem::~FileSystem()
 {
     delete freeMapFile;
     delete directoryFile;
+    delete file_table_lock;
+    delete directoryLock;
+    delete freeMapLock;
 }
 
 /// Create a file in the Nachos file system (similar to UNIX `create`).
@@ -188,6 +195,8 @@ FileSystem::Create(const char *name, unsigned initialSize)
 
     DEBUG('f', "Creating file %s\n", name);
 
+    directoryLock->Acquire();
+
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
     dir->FetchFrom(directoryFile);
 
@@ -196,6 +205,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
     if (dir->Find(name) != -1) {
         success = false;  // File is already in directory.
     } else {
+        freeMapLock->Acquire();
         Bitmap *freeMap = new Bitmap(NUM_SECTORS);
         freeMap->FetchFrom(freeMapFile);
         int sector = freeMap->Find();
@@ -216,8 +226,10 @@ FileSystem::Create(const char *name, unsigned initialSize)
             }
             delete h;
         }
+        freeMapLock->Release();
         delete freeMap;
     }
+    directoryLock->Release();
     delete dir;
     return success;
 }
@@ -237,13 +249,13 @@ FileSystem::Open(const char *name)
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
     OpenFile  *openFile = nullptr;
 
-    file_table_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
-
+    directoryLock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
 
     DEBUG('f', "Opening file %s\n", name);
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);
     if (sector >= 0) {
+        file_table_lock->Acquire();
         FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
         if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
             openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
@@ -264,8 +276,9 @@ FileSystem::Open(const char *name)
                 openFile = nullptr;
             }
         }
+        file_table_lock->Release();
     }
-    file_table_lock->Release();
+    directoryLock->Release();
     delete dir;
     return openFile;  // Return null if not found.
 }
@@ -289,15 +302,17 @@ FileSystem::Remove(const char *name)
 
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
 
-    file_table_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
+    directoryLock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
 
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(name);
     if (sector == -1) {
        delete dir;
-       file_table_lock->Release();
+       directoryLock->Release();
        return false;  // file not found
     }
+
+    file_table_lock->Acquire();
 
     // Verifico si el archivo no esta siendo usado por otros threads
     FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
@@ -312,8 +327,12 @@ FileSystem::Remove(const char *name)
         DeleteFileTableEntry(file_table_entry);
     }
 
+    file_table_lock->Release();
+
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
+
+    freeMapLock->Acquire();
 
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
@@ -323,9 +342,12 @@ FileSystem::Remove(const char *name)
     dir->Remove(name);
 
     freeMap->WriteBack(freeMapFile);  // Flush to disk.
+
+    freeMapLock->Release();
+
     dir->WriteBack(directoryFile);    // Flush to disk.
 
-    file_table_lock->Release();
+    directoryLock->Release();
 
     delete fileH;
     delete dir;

@@ -170,7 +170,14 @@ private:
     OpenFile *directoryFile;  ///< “Root” directory -- list of file names,
                               ///< represented as a file.
     FileTableEntry *file_table[MAX_FILE_TABLE_SIZE];
+    // Los siguientes locks tomarlos siempre en este orden:
+    // 1- directoryLock
+    // 2- file_table_lock
+    // 3- freeMapLock
+    // Esto evita deadlocks
     Lock *file_table_lock;
+    Lock *directoryLock;
+    Lock *freeMapLock;
 };
 
 #endif
