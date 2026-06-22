@@ -38,7 +38,7 @@ bool DoubleIndirectTable::Allocate(Bitmap *freeMap, unsigned _num_one_indirect_t
 
         if (numSectorsLeft > 0 && numSectorsLeft <= numPointersPerSectors) {
             one_indirect_tables[i] = new OneIndirectTable();
-            one_indirect_tables[i]->Allocate(freeMap, numPointersPerSectors);
+            one_indirect_tables[i]->Allocate(freeMap, numSectorsLeft);
             break;
         }
 

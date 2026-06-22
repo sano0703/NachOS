@@ -19,7 +19,7 @@ struct RawFileHeader {
     unsigned numSectors;  ///< Number of data sectors in the file.
     unsigned double_table_sector;  ///< Disk sector numbers for each data
                                        ///< block in the file.
-    unsigned zeros[29];
+    unsigned padding[29];
 };
 
 
