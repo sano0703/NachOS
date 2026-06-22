@@ -156,7 +156,7 @@ FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
     freeMap->WriteBack(fileSystem->GetFreeMapFile());
     fileSystem->GetFreeMapLock()->Release();
     raw.numBytes = numBytes;
-    raw.numSectors = numSectors;
+    raw.numSectors += numSectors;
     delete freeMap;
 }
 

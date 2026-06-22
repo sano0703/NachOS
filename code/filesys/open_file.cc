@@ -86,7 +86,7 @@ OpenFile::Write(const char *into, unsigned numBytes)
         unsigned cantidad_sectores_agregar = DivRoundUp(seekPosition + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
         file_table_entry->hdr->AddSectors(seekPosition + numBytes, cantidad_sectores_agregar);
         file_table_entry->hdr->WriteBack(file_table_entry->sector);
-    } else {
+    } else if (file_table_entry->hdr->FileLength() < seekPosition + numBytes) {
         file_table_entry->hdr->SetFileLength(file_table_entry->sector, seekPosition + numBytes);
     }
 

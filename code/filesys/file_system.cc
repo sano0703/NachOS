@@ -320,6 +320,7 @@ FileSystem::Remove(const char *name)
         file_table_entry->readyToRemove = true;
         delete dir;
         file_table_lock->Release();
+        directoryLock->Release();
         return true;
     }
 
