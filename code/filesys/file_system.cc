@@ -151,11 +151,21 @@ FileSystem::FileSystem(bool format)
         directoryFile = new OpenFile(dirH, file_table_entry_directory);
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
+        // NO liberar mapH ni dirH
     }
 }
 
 FileSystem::~FileSystem()
 {
+    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
+        if (file_table[i] != nullptr) {
+            delete file_table[i]->lock;
+            delete [] file_table[i]->file_name;
+            delete file_table[i]->hdr;
+            delete file_table[i];
+            file_table[i] = nullptr;
+        }
+    }
     delete freeMapFile;
     delete directoryFile;
     delete file_table_lock;
@@ -698,6 +708,7 @@ FileSystem::CreateFileTableEntry(int sector, const char *file_name, FileHeader *
     file_table_entry->readyToRemove = false;
     file_table_entry->sector = sector;
     file_table_entry->hdr = hdr;
+    return file_table_entry;
 }
 
 Lock *

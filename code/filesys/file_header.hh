@@ -54,7 +54,7 @@ public:
     /// Return the length of the file in bytes
     unsigned FileLength() const;
 
-    unsigned SetFileLength(unsigned sector, unsigned length);
+    void SetFileLength(unsigned sector, unsigned length);
 
     unsigned NumSectors() const;
 

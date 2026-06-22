@@ -158,6 +158,7 @@ FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
     raw.numBytes = numBytes;
     raw.numSectors += numSectors;
     delete freeMap;
+    return sectores_asignados;
 }
 
 unsigned 
@@ -165,7 +166,7 @@ FileHeader::NumSectors() const {
     return raw.numSectors;
 }
 
-unsigned 
+void 
 FileHeader::SetFileLength(unsigned sector, unsigned length) {
     raw.numBytes = length;
     synchDisk->WriteSector(sector, (char *) &raw);
