@@ -216,7 +216,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
             success = false;  // No space in directory.
         } else {
             FileHeader *h = new FileHeader;
-            success = h->Allocate(freeMap, 0);
+            success = h->Allocate(freeMap, initialSize);
               // Fails if no space on disk for data.
             if (success) {
                 // Everything worked, flush all changes back to disk.
