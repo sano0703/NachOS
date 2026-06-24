@@ -159,7 +159,8 @@ AddressSpace::~AddressSpace()
     #ifdef SWAP
     delete SwappedPages;
     char filename[64];
-    sprintf(filename, "SWAP.%ld", (long int)owner);
+    unsigned int ultimos_caracteres_owner = (long int)owner & 0xFFFF;
+    sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
     fileSystem->Remove(filename);
     #endif
     

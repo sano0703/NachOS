@@ -797,7 +797,8 @@ PageFaultHandler(ExceptionType _et) {
         //memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
 
         char filename[64];
-        sprintf(filename, "SWAP.%ld", (long int)currentThread);
+        unsigned int ultimos_caracteres_owner = (long int)currentThread & 0xFFFF;
+        sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
         OpenFile* swapFile = fileSystem->Open(filename);
         swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE); stats->numDiskReads++;
         t.valid = true;
