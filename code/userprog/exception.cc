@@ -364,28 +364,6 @@ SyscallHandler(ExceptionType _et)
                 break;
                 #else
                 FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
-                fileSystem->GetFileTableLock()->Acquire();
-                FileTableEntry *file_table_entry = fileSystem->GetFileTableEntryByFileName(fd_table_entry->file_name);
-                ASSERT(file_table_entry != nullptr);
-                file_table_entry->numThreadsUsingFile--;
-                if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
-                    // nadie mas esta usando el archivo y ademas nadie puede abrirlo a partir de ahora
-                    delete fd_table_entry->open_file; // cierro el archivo
-                    fileSystem->GetFileTableLock()->Release();
-                    fileSystem->Remove(fd_table_entry->file_name); // elimino el archivo
-                    delete [] fd_table_entry->file_name;
-                    delete fd_table_entry;
-                    break;
-                }
-                if (file_table_entry->numThreadsUsingFile == 0) {
-                    delete fd_table_entry->open_file; // cierro el archivo
-                    fileSystem->DeleteFileTableEntry(file_table_entry);
-                    delete [] fd_table_entry->file_name;
-                    delete fd_table_entry;
-                    fileSystem->GetFileTableLock()->Release();
-                    break;
-                }
-                fileSystem->GetFileTableLock()->Release();
                 delete fd_table_entry->open_file;
                 delete [] fd_table_entry->file_name;
                 delete fd_table_entry;

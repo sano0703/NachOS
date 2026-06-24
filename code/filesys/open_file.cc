@@ -33,6 +33,22 @@ OpenFile::OpenFile(FileHeader *_hdr, FileTableEntry *entry)
 /// Close a Nachos file, de-allocating any in-memory data structures.
 OpenFile::~OpenFile()
 {
+    fileSystem->GetFileTableLock()->Acquire();
+    ASSERT(file_table_entry != nullptr);
+    file_table_entry->numThreadsUsingFile--;
+    if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
+        // nadie mas esta usando el archivo y ademas nadie puede abrirlo a partir de ahora
+        fileSystem->GetFileTableLock()->Release();
+        // y si justo aca viene otro y elimina el archivo antes que yo? TODO
+        fileSystem->Remove(file_table_entry->file_name); // elimino el archivo
+        return;
+    } else if (file_table_entry->numThreadsUsingFile == 0) {
+        fileSystem->DeleteFileTableEntry(file_table_entry);
+        fileSystem->GetFileTableLock()->Release();
+        return;
+    }
+
+    fileSystem->GetFileTableLock()->Release();
 
 }
 
