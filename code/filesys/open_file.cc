@@ -80,12 +80,8 @@ OpenFile::Read(char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
-    file_table_entry->lock->Acquire();
-
     int result = ReadAt(into, numBytes, seekPosition);
     seekPosition += result;
-
-    file_table_entry->lock->Release();
 
     return result;
 }
@@ -96,20 +92,8 @@ OpenFile::Write(const char *into, unsigned numBytes)
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
-    file_table_entry->lock->Acquire();
-
-    if (file_table_entry->hdr->NumSectors() * SECTOR_SIZE < seekPosition + numBytes) {
-        unsigned cantidad_sectores_agregar = DivRoundUp(seekPosition + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
-        file_table_entry->hdr->AddSectors(seekPosition + numBytes, cantidad_sectores_agregar);
-        file_table_entry->hdr->WriteBack(file_table_entry->sector);
-    } else if (file_table_entry->hdr->FileLength() < seekPosition + numBytes) {
-        file_table_entry->hdr->SetFileLength(file_table_entry->sector, seekPosition + numBytes);
-    }
-
     int result = WriteAt(into, numBytes, seekPosition);
     seekPosition += result;
-
-    file_table_entry->lock->Release();
 
     return result;
 }
@@ -140,7 +124,22 @@ OpenFile::Write(const char *into, unsigned numBytes)
 ///   read/written.
 
 int
-OpenFile::ReadAt(char *into, unsigned numBytes, unsigned position)
+OpenFile::ReadAt(char *into, unsigned numBytes, unsigned position) {
+
+    ASSERT(into != nullptr);
+    ASSERT(numBytes > 0);
+
+    file_table_entry->lock->Acquire();
+
+    int result = ReadAtNoThreadSafe(into, numBytes, position); 
+
+    file_table_entry->lock->Release();
+
+    return result;
+}
+
+int
+OpenFile::ReadAtNoThreadSafe(char *into, unsigned numBytes, unsigned position)
 {
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
@@ -181,14 +180,30 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     ASSERT(from != nullptr);
     ASSERT(numBytes > 0);
 
+    file_table_entry->lock->Acquire();
+
     unsigned fileLength = hdr->FileLength();
     unsigned firstSector, lastSector, numSectors;
     bool firstAligned, lastAligned;
     char *buf;
 
     if (position >= fileLength) {
+        file_table_entry->lock->Release();
         return 0;  // Check request.
     }
+
+    if (file_table_entry->hdr->NumSectors() * SECTOR_SIZE < position + numBytes) {
+        unsigned cantidad_sectores_agregar = DivRoundUp(position + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
+        unsigned sectores_asignados = file_table_entry->hdr->AddSectors(position + numBytes, cantidad_sectores_agregar);
+        if (sectores_asignados < cantidad_sectores_agregar) {
+            file_table_entry->lock->Release();
+            return 0;
+        }
+        file_table_entry->hdr->WriteBack(file_table_entry->sector);
+    } else if (file_table_entry->hdr->FileLength() < position + numBytes) {
+        file_table_entry->hdr->SetFileLength(file_table_entry->sector, position + numBytes);
+    }
+
     if (position + numBytes > fileLength) {
         numBytes = fileLength - position;
     }
@@ -206,10 +221,10 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
 
     // Read in first and last sector, if they are to be partially modified.
     if (!firstAligned) {
-        ReadAt(buf, SECTOR_SIZE, firstSector * SECTOR_SIZE);
+        ReadAtNoThreadSafe(buf, SECTOR_SIZE, firstSector * SECTOR_SIZE);
     }
     if (!lastAligned && (firstSector != lastSector || firstAligned)) {
-        ReadAt(&buf[(lastSector - firstSector) * SECTOR_SIZE],
+        ReadAtNoThreadSafe(&buf[(lastSector - firstSector) * SECTOR_SIZE],
                SECTOR_SIZE, lastSector * SECTOR_SIZE);
     }
 
@@ -221,6 +236,9 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         synchDisk->WriteSector(hdr->ByteToSector(i * SECTOR_SIZE),
                                &buf[(i - firstSector) * SECTOR_SIZE]);
     }
+
+    file_table_entry->lock->Release();
+
     delete [] buf;
     return numBytes;
 }

@@ -117,6 +117,9 @@ public:
     unsigned Length() const;
 
   private:
+
+    int ReadAtNoThreadSafe(char *into, unsigned numBytes, unsigned position);
+
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
 

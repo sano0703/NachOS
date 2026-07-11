@@ -152,7 +152,22 @@ FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
     fileSystem->GetFreeMapLock()->Acquire();
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(fileSystem->GetFreeMapFile());
+
+    if (numSectors == 0 || freeMap->CountClear() < numSectors) {
+        fileSystem->GetFreeMapLock()->Release();
+        delete freeMap;
+        return 0;
+    }
+
     unsigned sectores_asignados = double_table->AddSectors(freeMap, numSectors);
+    // Las one_indirect table consumen sectores al crearse,
+    // asi que es posible que no hayamos podido agregar todos
+    // los sectores solicitados si hay poco espacio en el disco.
+    if (sectores_asignados < numSectors) {
+        fileSystem->GetFreeMapLock()->Release();
+        delete freeMap;
+        return 0;
+    }
     freeMap->WriteBack(fileSystem->GetFreeMapFile());
     fileSystem->GetFreeMapLock()->Release();
     raw.numBytes = numBytes;

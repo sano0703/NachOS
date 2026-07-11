@@ -19,6 +19,8 @@ OneIndirectTable::~OneIndirectTable() {
 unsigned OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
     sector = freeMap->Find();
 
+    ASSERT(sector != (unsigned)-1);
+
     numDataSectors = 0;
 
     for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
@@ -27,7 +29,9 @@ unsigned OneIndirectTable::Allocate(Bitmap *freeMap, unsigned _numDataSectors) {
 
     for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
         if (_numDataSectors == 0) break;
-        dataSectors[i] = freeMap->Find();
+        int new_sector = freeMap->Find();
+        if (new_sector == -1) break;
+        dataSectors[i] = new_sector;
         _numDataSectors--;
         numDataSectors++;
     }
@@ -125,8 +129,6 @@ OneIndirectTable::FetchFrom(unsigned _sector) {
 unsigned 
 OneIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
-    ASSERT(freeMap->CountClear() >= numSectors);
-
     unsigned numSectorsLeft = numSectors;
 
     for (unsigned i = 0; i < SECTOR_SIZE / sizeof (int); i++) {
@@ -134,7 +136,9 @@ OneIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
         if (numSectorsLeft == 0) break;
 
         if (dataSectors[i] == 0) {
-            dataSectors[i] = freeMap->Find();
+            int new_sector = freeMap->Find();
+            if (new_sector == -1) break;
+            dataSectors[i] = new_sector;
             numDataSectors++;
             numSectorsLeft--;
         }
