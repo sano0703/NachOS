@@ -219,21 +219,28 @@ FileSystem::Create(const char *name, unsigned initialSize)
           // Find a sector to hold the file header.
         if (sector == -1) {
             success = false;  // No free block for file header.
+            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         } else if (!dir->Add(name, sector)) {
             success = false;  // No space in directory.
+            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         } else {
             FileHeader *h = new FileHeader;
             success = h->Allocate(freeMap, initialSize);
               // Fails if no space on disk for data.
             if (success) {
                 // Everything worked, flush all changes back to disk.
+                freeMap->WriteBack(freeMapFile); // volcamos primero el freeMap para poder
+                // soltar el metadata_lock del freeMapFile y que dir->WriteBack
+                // lo pueda volver a tomar luego si es que lo necesita
+                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
                 h->WriteBack(sector);
                 dir->WriteBack(directoryFile);
-                freeMap->WriteBack(freeMapFile);
+                
+            } else {
+                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
             }
             delete h;
         }
-        freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         delete freeMap;
     }
     directoryFile->GetFileTableEntry()->metadata_lock->Release();
