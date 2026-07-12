@@ -116,6 +116,8 @@ public:
     // the UNIX idiom -- `lseek` to end of file, `tell`, `lseek` back).
     unsigned Length() const;
 
+    FileTableEntry *GetFileTableEntry() const;
+
   private:
 
     int ReadAtNoThreadSafe(char *into, unsigned numBytes, unsigned position);

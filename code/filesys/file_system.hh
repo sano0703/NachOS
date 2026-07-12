@@ -49,7 +49,8 @@ struct FileTableEntry {
     int sector;
     bool readyToRemove;
     char *file_name;
-    Lock *lock; // lock para cualquier operacion que se realice sobre el archivo
+    Lock *data_lock;
+    Lock *metadata_lock;
     FileHeader *hdr;
 };
 
@@ -164,8 +165,6 @@ public:
 
     FileTableEntry *CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const;
 
-    Lock *GetFreeMapLock() const;
-
     OpenFile *GetFreeMapFile() const;
 
 private:
@@ -180,8 +179,6 @@ private:
     // 3- freeMapLock
     // Esto evita deadlocks
     Lock *file_table_lock;
-    Lock *directoryLock;
-    Lock *freeMapLock;
 };
 
 #endif

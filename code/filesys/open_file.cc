@@ -130,11 +130,11 @@ OpenFile::ReadAt(char *into, unsigned numBytes, unsigned position) {
     ASSERT(into != nullptr);
     ASSERT(numBytes > 0);
 
-    file_table_entry->lock->Acquire();
+    file_table_entry->data_lock->Acquire();
 
     int result = ReadAtNoThreadSafe(into, numBytes, position); 
 
-    file_table_entry->lock->Release();
+    file_table_entry->data_lock->Release();
 
     return result;
 }
@@ -181,7 +181,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     ASSERT(from != nullptr);
     ASSERT(numBytes > 0);
 
-    file_table_entry->lock->Acquire();
+    file_table_entry->data_lock->Acquire();
 
     unsigned fileLength = hdr->FileLength();
     unsigned firstSector, lastSector, numSectors;
@@ -189,7 +189,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     char *buf;
 
     if (position >= fileLength) {
-        file_table_entry->lock->Release();
+        file_table_entry->data_lock->Release();
         return 0;  // Check request.
     }
 
@@ -197,7 +197,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         unsigned cantidad_sectores_agregar = DivRoundUp(position + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
         unsigned sectores_asignados = file_table_entry->hdr->AddSectors(position + numBytes, cantidad_sectores_agregar);
         if (sectores_asignados < cantidad_sectores_agregar) {
-            file_table_entry->lock->Release();
+            file_table_entry->data_lock->Release();
             return 0;
         }
         file_table_entry->hdr->WriteBack(file_table_entry->sector);
@@ -238,7 +238,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
                                &buf[(i - firstSector) * SECTOR_SIZE]);
     }
 
-    file_table_entry->lock->Release();
+    file_table_entry->data_lock->Release();
 
     delete [] buf;
     return numBytes;
@@ -249,4 +249,9 @@ unsigned
 OpenFile::Length() const
 {
     return hdr->FileLength();
+}
+
+FileTableEntry *
+OpenFile::GetFileTableEntry() const {
+    return file_table_entry;
 }

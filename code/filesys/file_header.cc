@@ -149,12 +149,12 @@ FileHeader::GetRaw() const
 
 unsigned 
 FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
-    fileSystem->GetFreeMapLock()->Acquire();
+    fileSystem->GetFreeMapFile()->GetFileTableEntry()->metadata_lock->Acquire();
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(fileSystem->GetFreeMapFile());
 
     if (numSectors == 0 || freeMap->CountClear() < numSectors) {
-        fileSystem->GetFreeMapLock()->Release();
+        fileSystem->GetFreeMapFile()->GetFileTableEntry()->metadata_lock->Release();
         delete freeMap;
         return 0;
     }
@@ -164,12 +164,12 @@ FileHeader::AddSectors(unsigned numBytes, unsigned numSectors) {
     // asi que es posible que no hayamos podido agregar todos
     // los sectores solicitados si hay poco espacio en el disco.
     if (sectores_asignados < numSectors) {
-        fileSystem->GetFreeMapLock()->Release();
+        fileSystem->GetFreeMapFile()->GetFileTableEntry()->metadata_lock->Release();
         delete freeMap;
         return 0;
     }
     freeMap->WriteBack(fileSystem->GetFreeMapFile());
-    fileSystem->GetFreeMapLock()->Release();
+    fileSystem->GetFreeMapFile()->GetFileTableEntry()->metadata_lock->Release();
     raw.numBytes = numBytes;
     raw.numSectors += numSectors;
     delete freeMap;
