@@ -77,7 +77,7 @@ FileSystem::FileSystem(bool format)
 
     if (format) {
         Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
-        Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
+        Directory  *dir     = new Directory();
         FileHeader *mapH    = new FileHeader;
         FileHeader *dirH    = new FileHeader;
 
@@ -204,7 +204,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
 
     directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
 
-    Directory *dir = new Directory(NUM_DIR_ENTRIES);
+    Directory *dir = new Directory();
     dir->FetchFrom(directoryFile);
 
     bool success;
@@ -253,7 +253,7 @@ FileSystem::Open(const char *name)
 {
     ASSERT(name != nullptr);
 
-    Directory *dir = new Directory(NUM_DIR_ENTRIES);
+    Directory *dir = new Directory();
     OpenFile  *openFile = nullptr;
 
     directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
@@ -307,7 +307,7 @@ FileSystem::Remove(const char *name)
 {
     ASSERT(name != nullptr);
 
-    Directory *dir = new Directory(NUM_DIR_ENTRIES);
+    Directory *dir = new Directory();
 
     directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
 
@@ -372,7 +372,7 @@ FileSystem::Remove(const char *name)
 void
 FileSystem::List()
 {
-    Directory *dir = new Directory(NUM_DIR_ENTRIES);
+    Directory *dir = new Directory();
 
     dir->FetchFrom(directoryFile);
     dir->List();
@@ -538,7 +538,7 @@ FileSystem::Check()
 
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
-    Directory *dir = new Directory(NUM_DIR_ENTRIES);
+    Directory *dir = new Directory();
     const RawDirectory *rdir = dir->GetRaw();
     dir->FetchFrom(directoryFile);
     error |= CheckDirectory(rdir, shadowMap);
@@ -568,7 +568,7 @@ FileSystem::Print()
     FileHeader *bitH    = new FileHeader;
     FileHeader *dirH    = new FileHeader;
     Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
-    Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
+    Directory  *dir     = new Directory();
 
     printf("--------------------------------\n");
     bitH->FetchFrom(FREE_MAP_SECTOR);

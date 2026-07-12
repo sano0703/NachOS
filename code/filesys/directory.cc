@@ -34,11 +34,10 @@
 /// otherwise, we need to call FetchFrom in order to initialize it from disk.
 ///
 /// * `size` is the number of entries in the directory.
-Directory::Directory(unsigned size)
+Directory::Directory()
 {
-    ASSERT(size > 0);
-    raw.table = new DirectoryEntry [size];
-    raw.tableSize = size;
+    raw.table = nullptr;
+    raw.tableSize = 0;
     for (unsigned i = 0; i < raw.tableSize; i++) {
         raw.table[i].inUse = false;
     }
@@ -47,7 +46,7 @@ Directory::Directory(unsigned size)
 /// De-allocate directory data structure.
 Directory::~Directory()
 {
-    delete [] raw.table;
+    if (raw.table) delete [] raw.table;
 }
 
 /// Read the contents of the directory from disk.
@@ -57,6 +56,9 @@ void
 Directory::FetchFrom(OpenFile *file)
 {
     ASSERT(file != nullptr);
+    raw.tableSize = file->GetFileTableEntry()->hdr->FileLength() / sizeof (DirectoryEntry);
+    if (raw.table) delete [] raw.table;
+    raw.table = new DirectoryEntry[raw.tableSize];
     file->ReadAt((char *) raw.table,
                  raw.tableSize * sizeof (DirectoryEntry), 0);
 }
@@ -68,6 +70,10 @@ void
 Directory::WriteBack(OpenFile *file)
 {
     ASSERT(file != nullptr);
+    if (!raw.table) {
+        raw.tableSize = file->GetFileTableEntry()->hdr->FileLength() / sizeof (DirectoryEntry);
+        raw.table = new DirectoryEntry[raw.tableSize];
+    }
     file->WriteAt((char *) raw.table,
                   raw.tableSize * sizeof (DirectoryEntry), 0);
 }
@@ -130,7 +136,34 @@ Directory::Add(const char *name, int newSector)
             return true;
         }
     }
-    return false;  // no space.  Fix when we have extensible files.
+
+    // TODO:: chequear que no nos pasamos del tamano maximo de un archivo
+    // y que hay suficiente espacio disponible. Retornar false si no hay espacio
+
+    DirectoryEntry *new_table = new DirectoryEntry[raw.tableSize * 2];
+
+    for (unsigned i = 0; i < raw.tableSize * 2; i++) {
+        if (i < raw.tableSize) {
+            new_table[i] = raw.table[i];
+            continue;
+        }
+
+        if (i == raw.tableSize) {
+            strncpy(new_table[i].name, name, FILE_NAME_MAX_LEN);
+            new_table[i].sector = newSector;
+            new_table[i].inUse = true;
+            continue;
+        }
+
+        new_table[i].inUse = false;
+    }
+
+    delete [] raw.table;
+
+    raw.table = new_table;
+    raw.tableSize = raw.tableSize * 2;
+
+    return true;
 }
 
 /// Remove a file name from the directory.   Return true if successful;

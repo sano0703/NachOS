@@ -17,7 +17,7 @@
 
 #include "raw_directory.hh"
 #include "open_file.hh"
-
+#include "filesys/file_system.hh"
 
 /// The following class defines a UNIX-like “directory”.  Each entry in the
 /// directory describes a file, and where to find it on disk.
@@ -32,7 +32,7 @@ class Directory {
 public:
 
     /// Initialize an empty directory with space for `size` files.
-    Directory(unsigned size);
+    Directory();
 
     /// De-allocate the directory.
     ~Directory();
