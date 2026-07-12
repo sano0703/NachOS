@@ -334,6 +334,10 @@ FileSystem::Remove(const char *name)
         return true;
     }
 
+    // creamos una copia ya que DeleteFileTableEntry libera el puntero name
+    char *name_cp = new char[strlen(name)+1];
+    sprintf(name_cp, "%s", name);
+
     if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile == 0) {
         DeleteFileTableEntry(file_table_entry);
     }
@@ -350,7 +354,7 @@ FileSystem::Remove(const char *name)
 
     fileH->Deallocate(freeMap);  // Remove data blocks.
     freeMap->Clear(sector);      // Remove header block.
-    dir->Remove(name);
+    dir->Remove(name_cp);
 
     freeMap->WriteBack(freeMapFile);  // Flush to disk.
 
@@ -360,6 +364,7 @@ FileSystem::Remove(const char *name)
 
     directoryLock->Release();
 
+    delete [] name_cp;
     delete fileH;
     delete dir;
     delete freeMap;
