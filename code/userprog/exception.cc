@@ -175,8 +175,6 @@ SendPageToSwap(int victim) {
         OpenFile* swapFile = fileSystem->Open(filename);
         ASSERT(swapFile != nullptr);
         swapFile->WriteAt(&mainMemory[victim * PAGE_SIZE], PAGE_SIZE, vpnVictim * PAGE_SIZE); stats->numDiskWrites++;
-        // TODO:: flushear a disco el header del archivo (solo se hace en write)
-        // Esto para cada WriteAt que hay por ahi
         victimSpace->SetAsSwapped(vpnVictim);
         delete swapFile;
         return;

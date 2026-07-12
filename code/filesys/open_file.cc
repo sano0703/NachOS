@@ -39,7 +39,8 @@ OpenFile::~OpenFile()
     if (file_table_entry->numThreadsUsingFile == 0 && file_table_entry->readyToRemove) {
         // nadie mas esta usando el archivo y ademas nadie puede abrirlo a partir de ahora
         fileSystem->GetFileTableLock()->Release();
-        // y si justo aca viene otro y elimina el archivo antes que yo? TODO
+        // y si justo aca viene otro y elimina el archivo antes que yo? simplemente
+        // no encontrara el archivo en el directorio y no hace nada
         fileSystem->Remove(file_table_entry->file_name); // elimino el archivo
         return;
     } else if (file_table_entry->numThreadsUsingFile == 0) {
