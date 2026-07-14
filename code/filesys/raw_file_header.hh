@@ -20,7 +20,7 @@ struct RawFileHeader {
     unsigned double_table_sector;  ///< Disk sector numbers for each data
                                        ///< block in the file.
     bool isDirectory;
-    unsigned padding[25];
+    unsigned padding[28];
 };
 
 
