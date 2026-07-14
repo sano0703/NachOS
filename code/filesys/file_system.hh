@@ -167,9 +167,11 @@ public:
 
     OpenFile *GetFreeMapFile() const;
 
-    OpenFile *OpenRootDirectory(); // copiar y pegar open(), sacarle cosas.
+    OpenFile *TranslatePath(const char *path, bool isDirectory);
 
-    bool CreateDirectory(); // implementarla para la syscall que usa mkdir. Recordar crear . y ..
+    int MakeDirectory(const char* path); //Recordar crear . y ..
+
+    OpenFile *OpenRootDirectory(); // copiar y pegar open(), sacarle cosas.
 
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a

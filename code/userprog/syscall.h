@@ -32,6 +32,8 @@
 #define SC_READ    14
 #define SC_WRITE   15
 #define SC_EXEC2   16
+#define SC_CHDIR   17
+#define SC_MKDIR   18
 
 
 #ifndef IN_ASM
@@ -62,6 +64,10 @@ typedef int SpaceId;
 SpaceId Exec(char *name);
 
 SpaceId Exec2(char *name, char **argv);
+
+int Chdir(const char *path);
+
+int Mkdir(char* name);
 
 /// Only return once the the user program `id` has finished.
 ///

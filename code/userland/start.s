@@ -141,6 +141,22 @@ Exec2:
         j       $31
         .end    Exec2
 
+        .globl  Chdir
+        .ent    Chdir
+Chdir:
+        addiu   $2, $0, SC_Chdir
+        syscall
+        j       $31
+        .end    Chdir
+        
+        .globl  Mkdir
+        .ent    Mkdir
+Mkdir:
+        addiu   $2, $0, SC_Mkdir
+        syscall
+        j       $31
+        .end    Mkdir
+
 /// Dummy function to keep gcc happy.
         .globl  __main
         .ent    __main

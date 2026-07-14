@@ -764,7 +764,12 @@ FileSystem::OpenRootDirectory() {
     return openFile;
 }
 
-bool 
-FileSystem::CreateDirectory() {
-    return false;
+int
+FileSystem::MakeDirectory(const char *path){
+    return 0;
+}
+
+OpenFile*
+FileSystem::TranslatePath(const char *path, bool isDirectory){
+    return 0;
 }

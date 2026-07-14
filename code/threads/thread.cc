@@ -390,8 +390,8 @@ Thread::GetCwd() const {
 }
 
 bool 
-Thread::SetCwd(const char *path) {
-    cwd = fileSystem->OpenRootDirectory();
+Thread::SetCwd(OpenFile* newDir) {
+    cwd = newDir;
 }
 #endif
 

@@ -650,6 +650,80 @@ SyscallHandler(ExceptionType _et)
             break;
         }
 
+        #ifdef FILESYS_NEEDED
+        #ifdef FILESYS
+        case SC_CHDIR: {
+            int pathAddress = machine->ReadRegister(4);
+            
+            if (!pathAddress) {
+                DEBUG('e', "Error: address to path string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char* path = new char[256];
+            
+            if (!ReadStringFromUser(pathAddress, path, 256)) {
+                DEBUG('e', "Error: invalid pathAddress");
+                delete [] path;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            OpenFile* newDirectory = fileSystem->TranslatePath(path, true);
+
+            if (newDirectory != nullptr) {
+                if (currentThread->GetCwd() != nullptr) {
+                    delete currentThread->GetCwd();
+                }
+                currentThread->SetCwd(newDirectory);
+                delete [] path;
+                machine->WriteRegister(2, 0);
+                break;
+
+            } else {
+                DEBUG('e', "Error: path does not exist.\n");
+                delete [] path;
+                machine->WriteRegister(2, -1); 
+                break;
+            }
+        }
+
+        case SC_MKDIR: {
+            int pathAddress = machine->ReadRegister(4);
+            
+            if (!pathAddress) {
+                DEBUG('e', "Error: address to path string is null.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            } else {
+                char* path = new char[256];
+                if (!ReadStringFromUser(pathAddress, path, 256)) {
+                    DEBUG('e', "Error: invalid pathAddress");
+                    delete [] path;
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+
+                int success = fileSystem->MakeDirectory(path);
+
+                if (success) {
+                    delete [] path;
+                    machine->WriteRegister(2, 0); 
+                    break;
+                } else {
+                    DEBUG('e', "Error: failed at making new directory.\n");
+                    delete [] path;
+                    machine->WriteRegister(2, -1); 
+                    break;
+                }
+            }
+
+            break;
+        }
+        #endif
+        #endif    
+
         default:
             fprintf(stderr, "Unexpected system call: id %d.\n", scid);
             ASSERT(false);

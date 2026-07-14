@@ -19,6 +19,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef FILESYS_NEEDED
+#include "filesys/file_system.hh"
+#endif
+
 
 /// This defines *all* of the global data structures used by Nachos.
 ///
@@ -248,8 +252,14 @@ Initialize(int argc, char **argv)
 
 #ifdef FILESYS_NEEDED
     fileSystem = new FileSystem(format);
-    currentThread->SetCwd("/");
 #endif
+
+#ifdef FILESYS_NEEDED
+#ifdef FILESYS
+    currentThread->SetCwd(fileSystem->OpenRootDirectory());
+#endif
+#endif
+
 
 }
 
