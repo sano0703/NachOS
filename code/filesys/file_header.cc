@@ -37,7 +37,7 @@
 /// * `freeMap` is the bit map of free disk sectors.
 /// * `fileSize` is the bit map of free disk sectors.
 bool
-FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
+FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize, bool isDirectory)
 {
     ASSERT(freeMap != nullptr);
 
@@ -47,6 +47,7 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 
     raw.numBytes = fileSize;
     raw.numSectors = DivRoundUp(fileSize, SECTOR_SIZE);
+    raw.isDirectory = isDirectory;
     unsigned num_one_indirect_table = DivRoundUp(raw.numSectors, (unsigned)(SECTOR_SIZE / sizeof (int)));
     // El +1 es por el sector que ocupa la double indirect table
     if (freeMap->CountClear() < raw.numSectors + 1 + num_one_indirect_table) {

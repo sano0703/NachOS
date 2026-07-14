@@ -93,8 +93,8 @@ FileSystem::FileSystem(bool format)
         // Second, allocate space for the data blocks containing the contents
         // of the directory and bitmap files.  There better be enough space!
 
-        ASSERT(mapH->Allocate(freeMap, FREE_MAP_FILE_SIZE));
-        ASSERT(dirH->Allocate(freeMap, DIRECTORY_FILE_SIZE));
+        ASSERT(mapH->Allocate(freeMap, FREE_MAP_FILE_SIZE, false));
+        ASSERT(dirH->Allocate(freeMap, DIRECTORY_FILE_SIZE, true));
 
         // Flush the bitmap and directory `FileHeader`s back to disk.
         // We need to do this before we can `Open` the file, since open reads
@@ -231,7 +231,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
             freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         } else {
             FileHeader *h = new FileHeader;
-            success = h->Allocate(freeMap, initialSize);
+            success = h->Allocate(freeMap, initialSize, false);
               // Fails if no space on disk for data.
             if (success) {
                 // Everything worked, flush all changes back to disk.
