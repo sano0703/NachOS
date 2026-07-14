@@ -171,7 +171,7 @@ public:
 
     int MakeDirectory(const char* path); //Recordar crear . y ..
 
-    OpenFile *OpenRootDirectory(); // copiar y pegar open(), sacarle cosas.
+    OpenFile *OpenDirectory(int sector, const char *name); // copiar y pegar open(), sacarle cosas.
 
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a

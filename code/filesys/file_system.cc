@@ -735,10 +735,10 @@ FileSystem::GetFreeMapFile() const {
 }
 
 OpenFile *
-FileSystem::OpenRootDirectory() {
+FileSystem::OpenDirectory(int sector, const char *name) {
     OpenFile *openFile = nullptr;
     file_table_lock->Acquire();
-    FileTableEntry *file_table_entry = GetFileTableEntryBySector(DIRECTORY_SECTOR);
+    FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
     if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
         openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
         file_table_entry->numThreadsUsingFile++;
@@ -749,10 +749,10 @@ FileSystem::OpenRootDirectory() {
     if (file_table_entry == nullptr) {
         // Creamos la entrada en la file table
         FileHeader *hdr = new FileHeader;
-        hdr->FetchFrom(DIRECTORY_SECTOR);
-        char *name = new char[2];
-        sprintf(name, "/");
-        file_table_entry = CreateFileTableEntry(DIRECTORY_SECTOR, name, hdr);
+        hdr->FetchFrom(sector);
+        char *name_copy = new char[strlen(name)+1];
+        sprintf(name_copy, "%s", name);
+        file_table_entry = CreateFileTableEntry(sector, name_copy, hdr);
         openFile = new OpenFile(hdr, file_table_entry);
         if (!InsertFileTableEntry(file_table_entry)) {
             // no hay mas espacio en la tabla

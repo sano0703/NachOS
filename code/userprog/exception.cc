@@ -562,6 +562,11 @@ SyscallHandler(ExceptionType _et)
             }            
 
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
+            #ifdef FILESYS_NEEDED
+            #ifdef FILESYS
+            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector, currentThread->GetCwd()->GetFileTableEntry()->file_name));
+            #endif
+            #endif
 
             OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
             if (!executable) {
@@ -605,6 +610,11 @@ SyscallHandler(ExceptionType _et)
             }            
 
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
+            #ifdef FILESYS_NEEDED
+            #ifdef FILESYS
+            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector, currentThread->GetCwd()->GetFileTableEntry()->file_name));
+            #endif
+            #endif
 
             OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
             if (!executable) {
