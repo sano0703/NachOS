@@ -48,6 +48,7 @@
 #include "lib/bitmap.hh"
 #include "threads/lock.hh"
 #include "threads/system.hh"
+#include <cstdio>
 
 #include <stdio.h>
 #include <string.h>
@@ -98,6 +99,8 @@ FileSystem::FileSystem(bool format)
         // Flush the bitmap and directory `FileHeader`s back to disk.
         // We need to do this before we can `Open` the file, since open reads
         // the file header off of disk (and currently the disk has garbage on
+
+        // TODO:: crear archivos . y ..
         // it!).
 
         // crear archivos . y .. para el directorio root
@@ -291,6 +294,8 @@ FileSystem::Open(const char *name)
             openFile = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
             if (!InsertFileTableEntry(file_table_entry)) {
                 // no hay mas espacio en la tabla
+                delete hdr;
+                delete file_table_entry;
                 delete openFile;
                 openFile = nullptr;
             }
@@ -384,8 +389,11 @@ FileSystem::Remove(const char *name)
 
 /// List all the files in the file system directory.
 void
-FileSystem::List()
+FileSystem::ListFiles()
 {
+
+    // TODO:: hacer que liste todos los archivos de todos los subdirectorios existentes
+
     Directory *dir = new Directory();
 
     dir->FetchFrom(currentThread->GetCwd());
@@ -736,10 +744,11 @@ FileSystem::GetFreeMapFile() const {
 
 OpenFile *
 FileSystem::OpenDirectory(int sector, const char *name) {
+    ASSERT(sector >= 0);
     OpenFile *openFile = nullptr;
     file_table_lock->Acquire();
     FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
-    if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+    if (file_table_entry != nullptr && !file_table_entry->readyToRemove && file_table_entry->hdr->GetIsDirectory()) {
         openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
         file_table_entry->numThreadsUsingFile++;
     }
@@ -750,12 +759,20 @@ FileSystem::OpenDirectory(int sector, const char *name) {
         // Creamos la entrada en la file table
         FileHeader *hdr = new FileHeader;
         hdr->FetchFrom(sector);
+        if (!hdr->GetIsDirectory()) {
+            file_table_lock->Release();
+            delete hdr;
+            return nullptr;
+        }
         char *name_copy = new char[strlen(name)+1];
         sprintf(name_copy, "%s", name);
         file_table_entry = CreateFileTableEntry(sector, name_copy, hdr);
         openFile = new OpenFile(hdr, file_table_entry);
         if (!InsertFileTableEntry(file_table_entry)) {
             // no hay mas espacio en la tabla
+            delete hdr;
+            delete [] name_copy;
+            delete file_table_entry;
             delete openFile;
             openFile = nullptr;
         }
@@ -769,7 +786,124 @@ FileSystem::MakeDirectory(const char *path){
     return 0;
 }
 
+List<char*> *split(char *str, char separator) {
+    List<char*> *list = new List<char*>();
+
+    char *left = str;
+    char *right = str;
+
+    while (*left != '\0') {
+
+        if (*right == separator || *right == '\0') {
+            int length = right - left;
+            char *s = new char[length+1];
+            snprintf(s, length+1, "%s", left);
+            list->Append(s);
+            left = (*right == '\0') ? right : right + 1;
+        }
+
+        right++;
+
+    }
+
+    return list;
+}
+
 OpenFile*
-FileSystem::TranslatePath(const char *path, bool isDirectory){
-    return 0;
+FileSystem::TranslatePath(char *path, bool isDirectory){
+    
+    ASSERT(path != nullptr);
+
+    // TODO:: tomar locks necesarios
+
+    Directory *dir = new Directory();
+    OpenFile *file = nullptr;
+    List<char*> *names = nullptr;
+
+    if (path[0] == '/') {
+        file = OpenDirectory(DIRECTORY_SECTOR, "/");
+        dir->FetchFrom(file);
+        names = split(path+1, '/');
+    } else {
+        ASSERT(currentThread->GetCwd() != nullptr);
+        dir->FetchFrom(currentThread->GetCwd());
+        names = split(path, '/');
+    }
+
+    char *name = nullptr;
+
+    while ((name = names->Pop()) != nullptr) {
+        int sector = dir->Find(name);
+
+        if (sector == -1) {
+            delete file;
+            delete [] name;
+            file = nullptr;
+            break;
+        }
+
+        OpenFile *old_file = file;
+
+        file = nullptr;
+
+        file = OpenDirectory(sector, name);
+
+        if (!file && !names->Head() && !isDirectory) {
+
+            file_table_lock->Acquire();
+            FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
+            if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+                file = new OpenFile(file_table_entry->hdr, file_table_entry);
+                file_table_entry->numThreadsUsingFile++;
+            }
+            if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
+                file = nullptr;
+            }
+            if (file_table_entry == nullptr) {
+                // Creamos la entrada en la file table
+                FileHeader *hdr = new FileHeader;
+                hdr->FetchFrom(sector);
+                file_table_entry = CreateFileTableEntry(sector, name, hdr);
+                file = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
+                if (!InsertFileTableEntry(file_table_entry)) {
+                    // no hay mas espacio en la tabla
+                    delete hdr;
+                    delete file_table_entry;
+                    delete file;
+                    file = nullptr;
+                }
+            }
+            file_table_lock->Release();
+
+            delete [] name;
+            delete old_file;
+
+            break;
+
+        }
+
+        delete old_file;
+
+        if (file) {
+            delete [] name;
+            dir->FetchFrom(file);
+            continue;
+        }
+
+
+        file = nullptr;
+        delete [] name;
+        break;
+
+    }
+
+    while ((name = names->Pop()) != nullptr) {
+        delete [] name;
+    }
+
+    delete dir;
+    delete names;
+
+    return file;
+
 }

@@ -186,3 +186,8 @@ FileHeader::SetFileLength(unsigned sector, unsigned length) {
     raw.numBytes = length;
     synchDisk->WriteSector(sector, (char *) &raw);
 }
+
+bool 
+FileHeader::GetIsDirectory() const {
+    return raw.isDirectory;
+}

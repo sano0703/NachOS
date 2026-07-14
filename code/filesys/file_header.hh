@@ -63,6 +63,8 @@ public:
 
     unsigned AddSectors(unsigned numBytes, unsigned numSectors);
 
+    bool GetIsDirectory() const;
+
     /// Get the raw file header structure.
     ///
     /// NOTE: this should only be used by routines that operate on the file

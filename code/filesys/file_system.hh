@@ -41,6 +41,7 @@ class Lock;
 #include "file_header.hh"
 #include "directory_entry.hh"
 #include "open_file.hh"
+#include "lib/list.hh"
 
 #define MAX_FILE_TABLE_SIZE 1024
 
@@ -143,7 +144,7 @@ public:
     bool Remove(const char *name);
 
     /// List all the files in the file system.
-    void List();
+    void ListFiles();
 
     /// Check the filesystem.
     bool Check();
@@ -167,7 +168,7 @@ public:
 
     OpenFile *GetFreeMapFile() const;
 
-    OpenFile *TranslatePath(const char *path, bool isDirectory);
+    OpenFile *TranslatePath(char *path, bool isDirectory);
 
     int MakeDirectory(const char* path); //Recordar crear . y ..
 
