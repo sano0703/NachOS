@@ -167,11 +167,13 @@ public:
 
     OpenFile *GetFreeMapFile() const;
 
+    OpenFile *OpenRootDirectory(); // copiar y pegar open(), sacarle cosas.
+
+    bool CreateDirectory(); // implementarla para la syscall que usa mkdir. Recordar crear . y ..
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.
-    OpenFile *directoryFile;  ///< “Root” directory -- list of file names,
-                              ///< represented as a file.
     FileTableEntry *file_table[MAX_FILE_TABLE_SIZE];
     // Los siguientes locks tomarlos siempre en este orden:
     // 1- directoryLock

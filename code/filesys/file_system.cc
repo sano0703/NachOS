@@ -47,6 +47,7 @@
 #include "file_header.hh"
 #include "lib/bitmap.hh"
 #include "threads/lock.hh"
+#include "threads/system.hh"
 
 #include <stdio.h>
 #include <string.h>
@@ -99,6 +100,8 @@ FileSystem::FileSystem(bool format)
         // the file header off of disk (and currently the disk has garbage on
         // it!).
 
+        // crear archivos . y .. para el directorio root
+
         DEBUG('f', "Writing headers back to disk.\n");
         mapH->WriteBack(FREE_MAP_SECTOR);
         dirH->WriteBack(DIRECTORY_SECTOR);
@@ -111,7 +114,7 @@ FileSystem::FileSystem(bool format)
         FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
 
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
-        directoryFile = new OpenFile(dirH, file_table_entry_directory);
+        OpenFile *directoryFile = new OpenFile(dirH, file_table_entry_directory);
 
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
@@ -146,7 +149,6 @@ FileSystem::FileSystem(bool format)
         FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
         FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
-        directoryFile = new OpenFile(dirH, file_table_entry_directory);
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
         // NO liberar mapH ni dirH
@@ -166,7 +168,6 @@ FileSystem::~FileSystem()
         }
     }
     delete freeMapFile;
-    delete directoryFile;
     delete file_table_lock;
 }
 
@@ -202,10 +203,12 @@ FileSystem::Create(const char *name, unsigned initialSize)
 
     DEBUG('f', "Creating file %s\n", name);
 
-    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
+
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire();
 
     Directory *dir = new Directory();
-    dir->FetchFrom(directoryFile);
+    dir->FetchFrom(currentThread->GetCwd());
 
     bool success;
 
@@ -234,7 +237,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
                 // lo pueda volver a tomar luego si es que lo necesita
                 freeMapFile->GetFileTableEntry()->metadata_lock->Release();
                 h->WriteBack(sector);
-                dir->WriteBack(directoryFile);
+                dir->WriteBack(currentThread->GetCwd());
                 
             } else {
                 freeMapFile->GetFileTableEntry()->metadata_lock->Release();
@@ -243,7 +246,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
         }
         delete freeMap;
     }
-    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
     delete dir;
     return success;
 }
@@ -263,10 +266,12 @@ FileSystem::Open(const char *name)
     Directory *dir = new Directory();
     OpenFile  *openFile = nullptr;
 
-    directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
+     // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
+
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
 
     DEBUG('f', "Opening file %s\n", name);
-    dir->FetchFrom(directoryFile);
+    dir->FetchFrom(currentThread->GetCwd());
     int sector = dir->Find(name);
     if (sector >= 0) {
         file_table_lock->Acquire();
@@ -292,7 +297,7 @@ FileSystem::Open(const char *name)
         }
         file_table_lock->Release();
     }
-    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
     delete dir;
     return openFile;  // Return null if not found.
 }
@@ -316,13 +321,15 @@ FileSystem::Remove(const char *name)
 
     Directory *dir = new Directory();
 
-    directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
+     // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
 
-    dir->FetchFrom(directoryFile);
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
+
+    dir->FetchFrom(currentThread->GetCwd());
     int sector = dir->Find(name);
     if (sector == -1) {
        delete dir;
-       directoryFile->GetFileTableEntry()->metadata_lock->Release();
+       currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
        return false;  // file not found
     }
 
@@ -334,7 +341,7 @@ FileSystem::Remove(const char *name)
         file_table_entry->readyToRemove = true;
         delete dir;
         file_table_lock->Release();
-        directoryFile->GetFileTableEntry()->metadata_lock->Release();
+        currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
         return true;
     }
 
@@ -364,9 +371,9 @@ FileSystem::Remove(const char *name)
 
     freeMapFile->GetFileTableEntry()->metadata_lock->Release();
 
-    dir->WriteBack(directoryFile);    // Flush to disk.
+    dir->WriteBack(currentThread->GetCwd());    // Flush to disk.
 
-    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
 
     delete [] name_cp;
     delete fileH;
@@ -381,7 +388,7 @@ FileSystem::List()
 {
     Directory *dir = new Directory();
 
-    dir->FetchFrom(directoryFile);
+    dir->FetchFrom(currentThread->GetCwd());
     dir->List();
     delete dir;
 }
@@ -547,7 +554,7 @@ FileSystem::Check()
     freeMap->FetchFrom(freeMapFile);
     Directory *dir = new Directory();
     const RawDirectory *rdir = dir->GetRaw();
-    dir->FetchFrom(directoryFile);
+    dir->FetchFrom(currentThread->GetCwd());
     error |= CheckDirectory(rdir, shadowMap);
     delete dir;
 
@@ -590,7 +597,7 @@ FileSystem::Print()
     freeMap->Print();
 
     printf("--------------------------------\n");
-    dir->FetchFrom(directoryFile);
+    dir->FetchFrom(currentThread->GetCwd());
     dir->Print();
     printf("--------------------------------\n");
 
@@ -725,4 +732,39 @@ FileSystem::CreateFileTableEntry(int sector, const char *file_name, FileHeader *
 OpenFile *
 FileSystem::GetFreeMapFile() const {
     return freeMapFile;
+}
+
+OpenFile *
+FileSystem::OpenRootDirectory() {
+    OpenFile *openFile = nullptr;
+    file_table_lock->Acquire();
+    FileTableEntry *file_table_entry = GetFileTableEntryBySector(DIRECTORY_SECTOR);
+    if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+        openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
+        file_table_entry->numThreadsUsingFile++;
+    }
+    if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
+        openFile = nullptr;
+    }
+    if (file_table_entry == nullptr) {
+        // Creamos la entrada en la file table
+        FileHeader *hdr = new FileHeader;
+        hdr->FetchFrom(DIRECTORY_SECTOR);
+        char *name = new char[2];
+        sprintf(name, "/");
+        file_table_entry = CreateFileTableEntry(DIRECTORY_SECTOR, name, hdr);
+        openFile = new OpenFile(hdr, file_table_entry);
+        if (!InsertFileTableEntry(file_table_entry)) {
+            // no hay mas espacio en la tabla
+            delete openFile;
+            openFile = nullptr;
+        }
+    }
+    file_table_lock->Release();
+    return openFile;
+}
+
+bool 
+FileSystem::CreateDirectory() {
+    return false;
 }

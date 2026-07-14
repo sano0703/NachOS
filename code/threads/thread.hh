@@ -155,6 +155,11 @@ public:
 
     void SetTempPriority(int new_priority);
 
+    #ifdef FILESYS_NEEDED
+    OpenFile *GetCwd() const;
+    bool SetCwd(const char *path);
+    #endif
+
 private:
     // Some of the private data for this class is listed above.
 
@@ -175,6 +180,10 @@ private:
     bool joinable;
 
     Semaphore *sem_join;
+
+    #ifdef FILESYS_NEEDED
+    OpenFile *cwd;
+    #endif
 
     /// Allocate a stack for thread.  Used internally by `Fork`.
     void StackAllocate(VoidFunctionPtr func, void *arg);

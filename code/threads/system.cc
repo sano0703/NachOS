@@ -248,6 +248,7 @@ Initialize(int argc, char **argv)
 
 #ifdef FILESYS_NEEDED
     fileSystem = new FileSystem(format);
+    currentThread->SetCwd("/");
 #endif
 
 }

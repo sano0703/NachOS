@@ -383,6 +383,18 @@ int Thread::Join()
 
 }
 
+#ifdef FILESYS_NEEDED
+OpenFile *
+Thread::GetCwd() const {
+    return cwd;
+}
+
+bool 
+Thread::SetCwd(const char *path) {
+    cwd = fileSystem->OpenRootDirectory();
+}
+#endif
+
 #ifdef USER_PROGRAM
 #include "machine/machine.hh"
 
