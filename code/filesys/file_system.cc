@@ -789,9 +789,152 @@ FileSystem::OpenDirectory(int sector, const char *name) {
     return openFile;
 }
 
-int
-FileSystem::MakeDirectory(const char *path){
-    return 0;
+bool
+FileSystem::MakeDirectory(const char *path) {
+    char* parentPath = new char[256];
+    char* newDirName = new char[FILE_NAME_MAX_LEN + 1]; // hacer delete de ambos
+
+    const char *ultimaBarra = strrchr(path, '/');
+
+    if (ultimaBarra != nullptr) {
+        if (ultimaBarra == path) {
+            // Caso: "/hola" 
+            strcpy(parentPath, "/");
+            strncpy(newDirName, ultimaBarra + 1, FILE_NAME_MAX_LEN);
+        } else {
+            // Caso: "/home/hola"
+            
+            int indexDeLaUltimaBarra = -1;
+            int i = 0;
+            while (path[i] != '\0') {
+                if (path[i] == '/') {
+                    indexDeLaUltimaBarra = i;
+                }
+                i++;
+            }
+            strncpy(parentPath, path, indexDeLaUltimaBarra);
+            parentPath[indexDeLaUltimaBarra] = '\0'; 
+            strncpy(newDirName, ultimaBarra + 1, FILE_NAME_MAX_LEN);
+        }
+    } else {
+        // Caso: "hola" 
+        strcpy(parentPath, ""); 
+        strncpy(newDirName, path, FILE_NAME_MAX_LEN);
+    }
+    newDirName[FILE_NAME_MAX_LEN] = '\0'; 
+    OpenFile *parentFile = TranslatePath(parentPath, true);  
+    
+    if (parentFile == nullptr) {
+        delete [] parentPath;
+        delete [] newDirName;
+        return false;
+    }
+
+    parentFile->GetFileTableEntry()->metadata_lock->Acquire();
+    parentFile->GetFileTableEntry()->data_lock->Acquire();
+    Directory *parentDir = new Directory();
+    parentDir->FetchFrom(parentFile);
+
+    if (parentDir->Find(newDirName) != -1) {
+        // El nombre ya existe
+        parentFile->GetFileTableEntry()->metadata_lock->Release();
+        parentFile->GetFileTableEntry()->data_lock->Release();
+        delete [] parentPath;
+        delete [] newDirName;
+        delete parentDir;
+        delete parentFile;
+        return false;
+    }
+
+    freeMapFile->GetFileTableEntry()->data_lock->Acquire();
+    Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+    freeMap->FetchFrom(freeMapFile);
+    
+    int newSector = freeMap->Find();
+    if (newSector == -1) {
+        // El disco esta lleno
+        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        parentFile->GetFileTableEntry()->metadata_lock->Release();
+        parentFile->GetFileTableEntry()->data_lock->Release();
+        delete [] parentPath;
+        delete [] newDirName;
+        delete parentDir; 
+        delete parentFile; 
+        delete freeMap;
+        return false;
+    }
+
+    FileHeader *hdr = new FileHeader;
+    int initialDirSize = sizeof(DirectoryEntry) * NUM_DIR_ENTRIES; 
+    
+    if (!hdr->Allocate(freeMap, initialDirSize, true)) {
+        freeMap->Clear(newSector);
+        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        parentFile->GetFileTableEntry()->metadata_lock->Release();
+        parentFile->GetFileTableEntry()->data_lock->Release();
+        delete [] parentPath;
+        delete [] newDirName;
+        delete parentDir; 
+        delete parentFile; 
+        delete freeMap; 
+        delete hdr;
+        return false;
+    }
+
+    FileTableEntry* FtEntry = CreateFileTableEntry(newSector, newDirName, hdr);
+
+        file_table_lock->Acquire();
+    if (!InsertFileTableEntry(FtEntry)) {
+        file_table_lock->Release();
+        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        parentFile->GetFileTableEntry()->metadata_lock->Release();
+        parentFile->GetFileTableEntry()->data_lock->Release();
+
+        delete FtEntry->data_lock;
+        delete FtEntry->metadata_lock;
+        delete [] FtEntry->file_name;
+        delete FtEntry;
+        delete hdr;
+
+        delete [] parentPath;
+        delete [] newDirName;
+        delete parentDir;
+        delete parentFile;
+        delete freeMap;
+
+        return false;
+    }
+    file_table_lock->Release();
+
+    hdr->WriteBack(newSector);
+    freeMap->WriteBack(freeMapFile);
+    freeMapFile->GetFileTableEntry()->data_lock->Release();
+
+    Directory *newDir = new Directory();
+    int parentSector = parentFile->GetFileTableEntry()->sector; 
+
+    newDir->Add(".", newSector);     
+    newDir->Add("..", parentSector); 
+    
+    OpenFile *newDirFile = new OpenFile(hdr, FtEntry);
+    
+    newDir->WriteBack(newDirFile);
+
+    parentDir->Add(newDirName, newSector); 
+    parentDir->WriteBack(parentFile);
+    
+    parentFile->GetFileTableEntry()->data_lock->Release();
+    parentFile->GetFileTableEntry()->metadata_lock->Release();
+
+    delete [] parentPath;
+    delete [] newDirName;
+    delete newDir;
+    delete newDirFile;
+    delete parentDir; 
+    delete parentFile; 
+    delete freeMap;
+
+    return true;
 }
 
 List<char*> *split(char *str, char separator) {

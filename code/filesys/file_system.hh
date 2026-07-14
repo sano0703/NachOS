@@ -170,7 +170,7 @@ public:
 
     OpenFile *TranslatePath(char *path, bool isDirectory);
 
-    int MakeDirectory(const char* path); //Recordar crear . y ..
+    bool MakeDirectory(const char* path); //Recordar crear . y ..
 
     OpenFile *OpenDirectory(int sector, const char *name); // copiar y pegar open(), sacarle cosas.
 
