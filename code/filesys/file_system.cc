@@ -276,6 +276,7 @@ FileSystem::Open(const char *name)
     DEBUG('f', "Opening file %s\n", name);
     dir->FetchFrom(currentThread->GetCwd());
     int sector = dir->Find(name);
+    bool file_table_lock_released = false;
     if (sector >= 0) {
         file_table_lock->Acquire();
         FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
@@ -296,11 +297,13 @@ FileSystem::Open(const char *name)
                 // no hay mas espacio en la tabla
                 delete hdr;
                 delete file_table_entry;
+                file_table_lock->Release();
+                file_table_lock_released = true;
                 delete openFile;
                 openFile = nullptr;
             }
         }
-        file_table_lock->Release();
+        if (!file_table_lock_released) file_table_lock->Release();
     }
     currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
     delete dir;
@@ -746,6 +749,7 @@ OpenFile *
 FileSystem::OpenDirectory(int sector, const char *name) {
     ASSERT(sector >= 0);
     OpenFile *openFile = nullptr;
+    bool file_table_lock_released = false;
     file_table_lock->Acquire();
     FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
     if (file_table_entry != nullptr && !file_table_entry->readyToRemove && file_table_entry->hdr->GetIsDirectory()) {
@@ -773,11 +777,13 @@ FileSystem::OpenDirectory(int sector, const char *name) {
             delete hdr;
             delete [] name_copy;
             delete file_table_entry;
+            file_table_lock->Release();
+            file_table_lock_released = true;
             delete openFile;
             openFile = nullptr;
         }
     }
-    file_table_lock->Release();
+    if (!file_table_lock_released) file_table_lock->Release();
     return openFile;
 }
 
@@ -820,23 +826,30 @@ FileSystem::TranslatePath(char *path, bool isDirectory){
     OpenFile *file = nullptr;
     List<char*> *names = nullptr;
 
+    bool file_is_cwd = false;
+
     if (path[0] == '/') {
         file = OpenDirectory(DIRECTORY_SECTOR, "/");
-        dir->FetchFrom(file);
         names = split(path+1, '/');
     } else {
         ASSERT(currentThread->GetCwd() != nullptr);
-        dir->FetchFrom(currentThread->GetCwd());
+        file = currentThread->GetCwd();
+        file_is_cwd = true;
         names = split(path, '/');
     }
 
     char *name = nullptr;
 
     while ((name = names->Pop()) != nullptr) {
+        file->GetFileTableEntry()->metadata_lock->Acquire();
+        file->GetFileTableEntry()->data_lock->Acquire();
+        dir->FetchFrom(file);
         int sector = dir->Find(name);
+        file->GetFileTableEntry()->metadata_lock->Release();
+        file->GetFileTableEntry()->data_lock->Release();
 
         if (sector == -1) {
-            delete file;
+            if (file && !file_is_cwd) delete file;
             delete [] name;
             file = nullptr;
             break;
@@ -850,6 +863,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory){
 
         if (!file && !names->Head() && !isDirectory) {
 
+            bool file_table_lock_released = false;
             file_table_lock->Acquire();
             FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
             if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
@@ -869,30 +883,34 @@ FileSystem::TranslatePath(char *path, bool isDirectory){
                     // no hay mas espacio en la tabla
                     delete hdr;
                     delete file_table_entry;
+                    file_table_lock->Release();
+                    file_table_lock_released = true;
                     delete file;
                     file = nullptr;
                 }
             }
-            file_table_lock->Release();
+            if (!file_table_lock_released) file_table_lock->Release();
 
             delete [] name;
-            delete old_file;
-
+            if (!file_is_cwd) delete old_file;
             break;
 
         }
 
-        delete old_file;
+        if (!file_is_cwd) delete old_file;
+        delete [] name;
+
+        if (file && !names->Head() && !isDirectory) {
+            delete file;
+            file = nullptr;
+            break;
+        }
 
         if (file) {
-            delete [] name;
-            dir->FetchFrom(file);
+            file_is_cwd = false;
             continue;
         }
 
-
-        file = nullptr;
-        delete [] name;
         break;
 
     }
@@ -902,7 +920,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory){
     }
 
     delete dir;
-    delete names;
+    if (names) delete names;
 
     return file;
 
