@@ -36,8 +36,8 @@
 /// * `size` is the number of entries in the directory.
 Directory::Directory()
 {
-    raw.table = nullptr;
-    raw.tableSize = 0;
+    raw.table = new DirectoryEntry[NUM_DIR_ENTRIES];
+    raw.tableSize = NUM_DIR_ENTRIES;
     for (unsigned i = 0; i < raw.tableSize; i++) {
         raw.table[i].inUse = false;
     }

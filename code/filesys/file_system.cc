@@ -103,7 +103,9 @@ FileSystem::FileSystem(bool format)
         // TODO:: crear archivos . y ..
         // it!).
 
-        // crear archivos . y .. para el directorio root
+        // Creamos hard links . y .. para el directorio root
+        dir->Add(".", DIRECTORY_SECTOR);
+        dir->Add("..", DIRECTORY_SECTOR);
 
         DEBUG('f', "Writing headers back to disk.\n");
         mapH->WriteBack(FREE_MAP_SECTOR);
@@ -114,7 +116,7 @@ FileSystem::FileSystem(bool format)
         // while Nachos is running.
 
         FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
-        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "/", dirH);
 
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
         OpenFile *directoryFile = new OpenFile(dirH, file_table_entry_directory);
@@ -150,7 +152,7 @@ FileSystem::FileSystem(bool format)
         mapH->FetchFrom(FREE_MAP_SECTOR);
         dirH->FetchFrom(DIRECTORY_SECTOR);
         FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
-        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "root_directory", dirH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "/", dirH);
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
