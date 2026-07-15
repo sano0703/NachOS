@@ -1075,7 +1075,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
         file = OpenDirectory(sector, name);
 
-        if (!file && !names->Head() && !isDirectory) {
+        if (!file && names->IsEmpty() && !isDirectory) {
 
             bool file_table_lock_released = false;
             file_table_lock->Acquire();
@@ -1112,7 +1112,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
         delete [] name;
 
-        if (file && !names->Head() && !isDirectory) {
+        if (file && names->IsEmpty() && !isDirectory) {
             delete file;
             file = nullptr;
             break;
