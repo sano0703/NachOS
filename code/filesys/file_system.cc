@@ -846,7 +846,7 @@ FileSystem::MakeDirectory(const char *path) {
         return false;
     }
 
-    freeMapFile->GetFileTableEntry()->data_lock->Acquire();
+    freeMapFile->GetFileTableEntry()->data_lock->Acquire(); // TODO: VER SI TOMAR TAMBIEN EL METADATA_LOCK
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
     
@@ -865,9 +865,8 @@ FileSystem::MakeDirectory(const char *path) {
     }
 
     FileHeader *hdr = new FileHeader;
-    int initialDirSize = sizeof(DirectoryEntry) * NUM_DIR_ENTRIES; 
     
-    if (!hdr->Allocate(freeMap, initialDirSize, true)) {
+    if (!hdr->Allocate(freeMap, DIRECTORY_FILE_SIZE, true)) {
         freeMap->Clear(newSector);
         freeMapFile->GetFileTableEntry()->data_lock->Release();
         parentFile->GetFileTableEntry()->metadata_lock->Release();
@@ -883,7 +882,7 @@ FileSystem::MakeDirectory(const char *path) {
 
     FileTableEntry* FtEntry = CreateFileTableEntry(newSector, newDirName, hdr);
 
-        file_table_lock->Acquire();
+    file_table_lock->Acquire();
     if (!InsertFileTableEntry(FtEntry)) {
         file_table_lock->Release();
         freeMapFile->GetFileTableEntry()->data_lock->Release();
