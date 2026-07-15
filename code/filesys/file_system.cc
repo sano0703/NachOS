@@ -176,142 +176,6 @@ FileSystem::~FileSystem()
     delete file_table_lock;
 }
 
-/// Create a file in the Nachos file system (similar to UNIX `create`).
-/// Since we cannot increase the size of files dynamically, we have to give
-/// `Create` the initial size of the file.
-///
-/// The steps to create a file are:
-/// 1. Make sure the file does not already exist.
-/// 2. Allocate a sector for the file header.
-/// 3. Allocate space on disk for the data blocks for the file.
-/// 4. Add the name to the directory.
-/// 5. Store the new file header on disk.
-/// 6. Flush the changes to the bitmap and the directory back to disk.
-///
-/// Return true if everything goes ok, otherwise, return false.
-///
-/// Create fails if:
-/// * file is already in directory;
-/// * no free space for file header;
-/// * no free entry for file in directory;
-/// * no free space for data blocks for the file.
-///
-/// Note that this implementation assumes there is no concurrent access to
-/// the file system!
-///
-/// * `name` is the name of file to be created.
-/// * `initialSize` is the size of file to be created.
-bool
-FileSystem::Create(const char *name, unsigned initialSize)
-{
-    ASSERT(name != nullptr);
-
-    DEBUG('f', "Creating file %s\n", name);
-
-    // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
-
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire();
-
-    Directory *dir = new Directory();
-    dir->FetchFrom(currentThread->GetCwd());
-
-    bool success;
-
-    if (dir->Find(name) != -1) {
-        success = false;  // File is already in directory.
-    } else {
-        freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
-        Bitmap *freeMap = new Bitmap(NUM_SECTORS);
-        freeMap->FetchFrom(freeMapFile);
-        int sector = freeMap->Find();
-          // Find a sector to hold the file header.
-        if (sector == -1) {
-            success = false;  // No free block for file header.
-            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
-        } else if (!dir->Add(name, sector)) {
-            success = false;  // No space in directory.
-            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
-        } else {
-            FileHeader *h = new FileHeader;
-            success = h->Allocate(freeMap, initialSize, false);
-              // Fails if no space on disk for data.
-            if (success) {
-                // Everything worked, flush all changes back to disk.
-                freeMap->WriteBack(freeMapFile); // volcamos primero el freeMap para poder
-                // soltar el metadata_lock del freeMapFile y que dir->WriteBack
-                // lo pueda volver a tomar luego si es que lo necesita
-                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
-                h->WriteBack(sector);
-                dir->WriteBack(currentThread->GetCwd());
-                
-            } else {
-                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
-            }
-            delete h;
-        }
-        delete freeMap;
-    }
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
-    delete dir;
-    return success;
-}
-
-/// Open a file for reading and writing.
-///
-/// To open a file:
-/// 1. Find the location of the file's header, using the directory.
-/// 2. Bring the header into memory.
-///
-/// * `name` is the text name of the file to be opened.
-OpenFile *
-FileSystem::Open(const char *name)
-{
-    ASSERT(name != nullptr);
-
-    Directory *dir = new Directory();
-    OpenFile  *openFile = nullptr;
-
-     // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
-
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
-
-    DEBUG('f', "Opening file %s\n", name);
-    dir->FetchFrom(currentThread->GetCwd());
-    int sector = dir->Find(name);
-    bool file_table_lock_released = false;
-    if (sector >= 0) {
-        file_table_lock->Acquire();
-        FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
-        if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
-            openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
-            file_table_entry->numThreadsUsingFile++;
-        }
-        if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
-            openFile = nullptr;
-        }
-        if (file_table_entry == nullptr) {
-            // Creamos la entrada en la file table
-            FileHeader *hdr = new FileHeader;
-            hdr->FetchFrom(sector);
-            file_table_entry = CreateFileTableEntry(sector, name, hdr);
-            openFile = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
-            if (!InsertFileTableEntry(file_table_entry)) {
-                // no hay mas espacio en la tabla
-                delete hdr;
-                delete file_table_entry;
-                file_table_lock->Release();
-                file_table_lock_released = true;
-                delete openFile;
-                openFile = nullptr;
-            }
-        }
-        if (!file_table_lock_released) file_table_lock->Release();
-    }
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
-    delete dir;
-    return openFile;  // Return null if not found.
-}
-
 void GetParentAndChildPath(const char *path, char *parentPath, char *childPath) {
     const char *ultimaBarra = strrchr(path, '/');
     if (ultimaBarra != nullptr) {
@@ -340,6 +204,171 @@ void GetParentAndChildPath(const char *path, char *parentPath, char *childPath) 
         strncpy(childPath, path, FILE_NAME_MAX_LEN);
     }
     childPath[FILE_NAME_MAX_LEN] = '\0';
+}
+
+/// Create a file in the Nachos file system (similar to UNIX `create`).
+/// Since we cannot increase the size of files dynamically, we have to give
+/// `Create` the initial size of the file.
+///
+/// The steps to create a file are:
+/// 1. Make sure the file does not already exist.
+/// 2. Allocate a sector for the file header.
+/// 3. Allocate space on disk for the data blocks for the file.
+/// 4. Add the name to the directory.
+/// 5. Store the new file header on disk.
+/// 6. Flush the changes to the bitmap and the directory back to disk.
+///
+/// Return true if everything goes ok, otherwise, return false.
+///
+/// Create fails if:
+/// * file is already in directory;
+/// * no free space for file header;
+/// * no free entry for file in directory;
+/// * no free space for data blocks for the file.
+///
+/// Note that this implementation assumes there is no concurrent access to
+/// the file system!
+///
+/// * `name` is the name of file to be created.
+/// * `initialSize` is the size of file to be created.
+bool
+FileSystem::Create(const char *path, unsigned initialSize)
+{
+    ASSERT(path != nullptr);
+
+    DEBUG('f', "Creating file %s\n", path);
+
+    OpenFile *directoryFile = nullptr;
+
+    char* parentPath = new char[256];
+    char* childPath = new char[FILE_NAME_MAX_LEN + 1];
+
+    GetParentAndChildPath(path, parentPath, childPath);
+    directoryFile = TranslatePath(parentPath, true);
+    delete [] parentPath;
+    
+    if (!directoryFile) {
+        delete [] childPath;
+        return false;
+    }
+
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+
+    Directory *dir = new Directory();
+    dir->FetchFrom(directoryFile);
+
+    bool success;
+
+    if (dir->Find(childPath) != -1) {
+        success = false;  // File is already in directory.
+    } else {
+        freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
+        Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+        freeMap->FetchFrom(freeMapFile);
+        int sector = freeMap->Find();
+          // Find a sector to hold the file header.
+        if (sector == -1) {
+            success = false;  // No free block for file header.
+            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
+        } else if (!dir->Add(childPath, sector)) {
+            success = false;  // No space in directory.
+            freeMapFile->GetFileTableEntry()->metadata_lock->Release();
+        } else {
+            FileHeader *h = new FileHeader;
+            success = h->Allocate(freeMap, initialSize, false);
+              // Fails if no space on disk for data.
+            if (success) {
+                // Everything worked, flush all changes back to disk.
+                freeMap->WriteBack(freeMapFile); // volcamos primero el freeMap para poder
+                // soltar el metadata_lock del freeMapFile y que dir->WriteBack
+                // lo pueda volver a tomar luego si es que lo necesita
+                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
+                h->WriteBack(sector);
+                dir->WriteBack(directoryFile);
+                
+            } else {
+                freeMapFile->GetFileTableEntry()->metadata_lock->Release();
+            }
+            delete h;
+        }
+        delete freeMap;
+    }
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    delete directoryFile;
+    delete [] childPath;
+    delete dir;
+    return success;
+}
+
+/// Open a file for reading and writing.
+///
+/// To open a file:
+/// 1. Find the location of the file's header, using the directory.
+/// 2. Bring the header into memory.
+///
+/// * `name` is the text name of the file to be opened.
+OpenFile *
+FileSystem::Open(const char *path)
+{
+    ASSERT(path != nullptr);
+
+    Directory *dir = new Directory();
+    OpenFile  *openFile = nullptr;
+
+    OpenFile *directoryFile = nullptr;
+
+    char* parentPath = new char[256];
+    char* childPath = new char[FILE_NAME_MAX_LEN + 1];
+
+    GetParentAndChildPath(path, parentPath, childPath);
+    directoryFile = TranslatePath(parentPath, true);
+    delete [] parentPath;
+    
+    if (!directoryFile) {
+        delete dir;
+        delete [] childPath;
+        return nullptr;
+    }
+
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie borre el archivo mientras lo estoy abriendo
+
+    DEBUG('f', "Opening file %s\n", childPath);
+    dir->FetchFrom(directoryFile);
+    int sector = dir->Find(childPath);
+    bool file_table_lock_released = false;
+    if (sector >= 0) {
+        file_table_lock->Acquire();
+        FileTableEntry *file_table_entry = GetFileTableEntryBySector(sector);
+        if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+            openFile = new OpenFile(file_table_entry->hdr, file_table_entry);
+            file_table_entry->numThreadsUsingFile++;
+        }
+        if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
+            openFile = nullptr;
+        }
+        if (file_table_entry == nullptr) {
+            // Creamos la entrada en la file table
+            FileHeader *hdr = new FileHeader;
+            hdr->FetchFrom(sector);
+            file_table_entry = CreateFileTableEntry(sector, childPath, hdr);
+            openFile = new OpenFile(hdr, file_table_entry);
+            if (!InsertFileTableEntry(file_table_entry)) {
+                // no hay mas espacio en la tabla
+                delete hdr;
+                delete file_table_entry;
+                file_table_lock->Release();
+                file_table_lock_released = true;
+                delete openFile;
+                openFile = nullptr;
+            }
+        }
+        if (!file_table_lock_released) file_table_lock->Release();
+    }
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    delete [] childPath;
+    delete directoryFile;
+    delete dir;
+    return openFile;  // Return null if not found.
 }
 
 /// Delete a file from the file system.
