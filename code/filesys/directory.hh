@@ -18,6 +18,7 @@
 #include "raw_directory.hh"
 #include "open_file.hh"
 #include "filesys/file_system.hh"
+#include "userprog/synch_console.hh"
 
 /// The following class defines a UNIX-like “directory”.  Each entry in the
 /// directory describes a file, and where to find it on disk.
@@ -54,6 +55,8 @@ public:
 
     /// Print the names of all the files in the directory.
     void List() const;
+
+    void ListConsole(SynchConsole* console) const;
 
     /// Verbose print of the contents of the directory -- all the file names
     /// and their contents.

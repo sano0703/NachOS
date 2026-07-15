@@ -157,6 +157,14 @@ Mkdir:
         j       $31
         .end    Mkdir
 
+        .globl  Ls
+        .ent    Ls
+Ls:
+        addiu   $2, $0, LS
+        syscall
+        j       $31
+        .end    Ls
+
 /// Dummy function to keep gcc happy.
         .globl  __main
         .ent    __main

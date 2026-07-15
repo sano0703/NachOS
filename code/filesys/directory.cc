@@ -194,6 +194,20 @@ Directory::List() const
     }
 }
 
+void 
+Directory::ListConsole(SynchConsole* console) const {
+    for (unsigned i = 0; i < raw.tableSize; i++) {
+        if (raw.table[i].inUse) {
+            char *name = raw.table[i].name;
+            while (*name != '\0') {
+                console->Write(*name);
+                name++;
+            }
+            console->Write('\n'); 
+        }
+    }
+}
+
 /// List all the file names in the directory, their `FileHeader` locations,
 /// and the contents of each file.  For debugging.
 void

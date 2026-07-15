@@ -27,6 +27,7 @@
 #include "filesys/directory_entry.hh"
 #include "threads/system.hh"
 #include "filesys/file_system.hh"
+#include "filesys/directory.hh"
 #include "args.hh"
 #include "executable.hh"
 #include <string.h>
@@ -674,7 +675,7 @@ SyscallHandler(ExceptionType _et)
             char* path = new char[256];
             
             if (!ReadStringFromUser(pathAddress, path, 256)) {
-                DEBUG('e', "Error: invalid pathAddress");
+                DEBUG('e', "Error: invalid pathAddress.\n");
                 delete [] path;
                 machine->WriteRegister(2, -1);
                 break;
@@ -709,7 +710,7 @@ SyscallHandler(ExceptionType _et)
             } else {
                 char* path = new char[256];
                 if (!ReadStringFromUser(pathAddress, path, 256)) {
-                    DEBUG('e', "Error: invalid pathAddress");
+                    DEBUG('e', "Error: invalid pathAddress.\n");
                     delete [] path;
                     machine->WriteRegister(2, -1);
                     break;
@@ -729,6 +730,48 @@ SyscallHandler(ExceptionType _et)
                 }
             }
 
+            break;
+        }
+
+        case SC_LS: {
+            int pathAddress = machine->ReadRegister(4);
+            char* path =  new char[256];
+            
+            if (!ReadStringFromUser(pathAddress, path, 256)) {
+                DEBUG('e', "Error: invalid pathAddress.\n");
+                delete [] path;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            if (path[0] == '\0') {
+                DEBUG('e', "Error: empty path.\n");
+                delete [] path;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            OpenFile *dirFile = fileSystem->TranslatePath(path, true);
+
+            if (dirFile == nullptr) {
+                DEBUG('e', "Error: translation path failed '%s'.\n", path);
+                delete [] path;
+                machine->WriteRegister(2, -1);
+            } else {
+                dirFile->GetFileTableEntry()->metadata_lock->Acquire();
+                dirFile->GetFileTableEntry()->data_lock->Acquire();
+
+                Directory *dir = new Directory();
+                dir->FetchFrom(dirFile);
+                dir->ListConsole(synchConsole);
+
+                dirFile->GetFileTableEntry()->data_lock->Release();
+                dirFile->GetFileTableEntry()->metadata_lock->Release();
+
+                delete [] path;
+                delete dir;
+                delete dirFile;
+            }
+            machine->WriteRegister(2, 0);
             break;
         }
         #endif
