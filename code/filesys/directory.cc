@@ -230,6 +230,17 @@ Directory::Print() const
     delete hdr;
 }
 
+List<char*> *
+Directory::GetDirEntrieNames() {
+    List<char*> *names = new List<char*>();
+    for (unsigned i = 0; i < raw.tableSize; i++) {
+        if (raw.table[i].inUse) {
+            names->Append(raw.table[i].name);
+        }
+    }
+    return names;
+}
+
 const RawDirectory *
 Directory::GetRaw() const
 {

@@ -19,6 +19,7 @@
 #include "open_file.hh"
 #include "filesys/file_system.hh"
 #include "userprog/synch_console.hh"
+#include "lib/list.hh"
 
 /// The following class defines a UNIX-like “directory”.  Each entry in the
 /// directory describes a file, and where to find it on disk.
@@ -61,6 +62,8 @@ public:
     /// Verbose print of the contents of the directory -- all the file names
     /// and their contents.
     void Print() const;
+
+    List<char*> *GetDirEntrieNames();
 
     /// Get the raw directory structure.
     ///

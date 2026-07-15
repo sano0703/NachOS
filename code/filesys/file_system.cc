@@ -355,11 +355,11 @@ void GetParentAndChildPath(const char *path, char *parentPath, char *childPath) 
 ///
 /// * `name` is the text name of the file to be removed.
 bool
-FileSystem::Remove(const char *name)
+FileSystem::Remove(const char *path)
 {
-    ASSERT(name != nullptr);
+    ASSERT(path != nullptr);
 
-    if (*name == '\0') return false;
+    if (*path == '\0') return false;
 
     Directory *dir = new Directory();
     OpenFile *directoryFile = nullptr;
@@ -367,9 +367,15 @@ FileSystem::Remove(const char *name)
     char* parentPath = new char[256];
     char* childPath = new char[FILE_NAME_MAX_LEN + 1]; // hacer delete de ambos
 
-    GetParentAndChildPath(name, parentPath, childPath);
+    GetParentAndChildPath(path, parentPath, childPath);
     directoryFile = TranslatePath(parentPath, true);
     delete [] parentPath;
+    
+    if (!directoryFile) {
+        delete dir;
+        delete [] childPath;
+        return false;
+    }
 
     directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
 
@@ -402,13 +408,41 @@ FileSystem::Remove(const char *name)
         DeleteFileTableEntry(file_table_entry);
     }
 
-    file_table_lock->Release();
-
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
 
+    file_table_lock->Release();
+
     if (fileH->GetIsDirectory()) {
-        // recorrer los archivos y directorios dentro y borrarlos recursivamente
+        
+        file_table_entry = CreateFileTableEntry(sector, childPath, fileH);
+        OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
+        file_table_lock->Acquire();
+        if (InsertFileTableEntry(file_table_entry)) {
+            file_table_lock->Release();
+            Directory *dir_to_remove = new Directory();
+            dir_to_remove->FetchFrom(directoryFileToRemove);
+            List<char*> *names = dir_to_remove->GetDirEntrieNames();
+            char *name = nullptr;
+            while ((name = names->Pop()) != nullptr) {
+                if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+                char *path_to_remove = new char[strlen(path)+strlen(name)+2];
+                sprintf(path_to_remove, "%s/%s", path, name);
+                Remove(path_to_remove);
+                delete [] path_to_remove;
+            }
+            delete names;
+            delete dir_to_remove;
+            delete directoryFileToRemove;
+        } else {
+            file_table_lock->Release();
+            printf("La file table se quedo sin espacio mientras se eliminaba el directorio\n");
+            // no hay mas espacio en la tabla
+            delete file_table_entry;
+            delete directoryFileToRemove;
+            directoryFileToRemove = nullptr;
+        }
+
     }
 
     freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
