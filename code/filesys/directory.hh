@@ -55,7 +55,7 @@ public:
     bool Remove(const char *name);
 
     /// Print the names of all the files in the directory.
-    void List() const;
+    void ListNames() const;
 
     void ListConsole(SynchConsole* console) const;
 

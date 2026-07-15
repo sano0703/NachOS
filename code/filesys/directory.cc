@@ -185,7 +185,7 @@ Directory::Remove(const char *name)
 
 /// List all the file names in the directory.
 void
-Directory::List() const
+Directory::ListNames() const
 {
     for (unsigned i = 0; i < raw.tableSize; i++) {
         if (raw.table[i].inUse) {

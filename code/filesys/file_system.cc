@@ -480,7 +480,7 @@ FileSystem::ListFiles()
     Directory *dir = new Directory();
 
     dir->FetchFrom(currentThread->GetCwd());
-    dir->List();
+    dir->ListNames();
     delete dir;
 }
 
