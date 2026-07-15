@@ -144,7 +144,7 @@ Exec2:
         .globl  Chdir
         .ent    Chdir
 Chdir:
-        addiu   $2, $0, SC_Chdir
+        addiu   $2, $0, SC_CHDIR
         syscall
         j       $31
         .end    Chdir
@@ -152,7 +152,7 @@ Chdir:
         .globl  Mkdir
         .ent    Mkdir
 Mkdir:
-        addiu   $2, $0, SC_Mkdir
+        addiu   $2, $0, SC_MKDIR
         syscall
         j       $31
         .end    Mkdir
@@ -160,7 +160,7 @@ Mkdir:
         .globl  Ls
         .ent    Ls
 Ls:
-        addiu   $2, $0, LS
+        addiu   $2, $0, SC_LS
         syscall
         j       $31
         .end    Ls

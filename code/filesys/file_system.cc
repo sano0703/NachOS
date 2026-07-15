@@ -312,6 +312,36 @@ FileSystem::Open(const char *name)
     return openFile;  // Return null if not found.
 }
 
+void GetParentAndChildPath(const char *path, char *parentPath, char *childPath) {
+    const char *ultimaBarra = strrchr(path, '/');
+    if (ultimaBarra != nullptr) {
+        if (ultimaBarra == path) {
+            // Caso: "/hola" 
+            strcpy(parentPath, "/");
+            strncpy(childPath, ultimaBarra + 1, FILE_NAME_MAX_LEN);
+        } else {
+            // Caso: "/home/hola"
+            
+            int indexDeLaUltimaBarra = -1;
+            int i = 0;
+            while (path[i] != '\0') {
+                if (path[i] == '/') {
+                    indexDeLaUltimaBarra = i;
+                }
+                i++;
+            }
+            strncpy(parentPath, path, indexDeLaUltimaBarra);
+            parentPath[indexDeLaUltimaBarra] = '\0'; 
+            strncpy(childPath, ultimaBarra + 1, FILE_NAME_MAX_LEN);
+        }
+    } else {
+        // Caso: "hola" 
+        strcpy(parentPath, ""); 
+        strncpy(childPath, path, FILE_NAME_MAX_LEN);
+    }
+    childPath[FILE_NAME_MAX_LEN] = '\0';
+}
+
 /// Delete a file from the file system.
 ///
 /// This requires:
@@ -329,17 +359,28 @@ FileSystem::Remove(const char *name)
 {
     ASSERT(name != nullptr);
 
+    if (*name == '\0') return false;
+
     Directory *dir = new Directory();
+    OpenFile *directoryFile = nullptr;
 
-     // en lugar de usar directoryFile, usar el cwd del thread, pero hacer lo mismo, solo hay que cambiar el directoryFile por el currentThread->cwd
+    char* parentPath = new char[256];
+    char* childPath = new char[FILE_NAME_MAX_LEN + 1]; // hacer delete de ambos
 
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
+    GetParentAndChildPath(name, parentPath, childPath);
+    directoryFile = TranslatePath(parentPath, true);
+    delete [] parentPath;
 
-    dir->FetchFrom(currentThread->GetCwd());
-    int sector = dir->Find(name);
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire(); // protejo que nadie abra el archivo mientras lo estoy eliminando
+
+    dir->FetchFrom(directoryFile);
+    int sector = dir->Find(childPath);
     if (sector == -1) {
+       printf("No encontro el archivo a eliminar\n");
        delete dir;
-       currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
+       directoryFile->GetFileTableEntry()->metadata_lock->Release();
+       delete directoryFile;
+       delete [] childPath;
        return false;  // file not found
     }
 
@@ -351,13 +392,11 @@ FileSystem::Remove(const char *name)
         file_table_entry->readyToRemove = true;
         delete dir;
         file_table_lock->Release();
-        currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
+        directoryFile->GetFileTableEntry()->metadata_lock->Release();
+        delete directoryFile;
+        delete [] childPath;
         return true;
     }
-
-    // creamos una copia ya que DeleteFileTableEntry libera el puntero name
-    char *name_cp = new char[strlen(name)+1];
-    sprintf(name_cp, "%s", name);
 
     if (file_table_entry != nullptr && file_table_entry->numThreadsUsingFile == 0) {
         DeleteFileTableEntry(file_table_entry);
@@ -368,6 +407,10 @@ FileSystem::Remove(const char *name)
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
 
+    if (fileH->GetIsDirectory()) {
+        // recorrer los archivos y directorios dentro y borrarlos recursivamente
+    }
+
     freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
 
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
@@ -375,17 +418,18 @@ FileSystem::Remove(const char *name)
 
     fileH->Deallocate(freeMap);  // Remove data blocks.
     freeMap->Clear(sector);      // Remove header block.
-    dir->Remove(name_cp);
+    dir->Remove(childPath);
 
     freeMap->WriteBack(freeMapFile);  // Flush to disk.
 
     freeMapFile->GetFileTableEntry()->metadata_lock->Release();
 
-    dir->WriteBack(currentThread->GetCwd());    // Flush to disk.
+    dir->WriteBack(directoryFile);    // Flush to disk.
 
-    currentThread->GetCwd()->GetFileTableEntry()->metadata_lock->Release();
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
 
-    delete [] name_cp;
+    delete directoryFile;
+    delete [] childPath;
     delete fileH;
     delete dir;
     delete freeMap;
@@ -794,34 +838,7 @@ FileSystem::MakeDirectory(const char *path) {
     char* parentPath = new char[256];
     char* newDirName = new char[FILE_NAME_MAX_LEN + 1]; // hacer delete de ambos
 
-    const char *ultimaBarra = strrchr(path, '/');
-
-    if (ultimaBarra != nullptr) {
-        if (ultimaBarra == path) {
-            // Caso: "/hola" 
-            strcpy(parentPath, "/");
-            strncpy(newDirName, ultimaBarra + 1, FILE_NAME_MAX_LEN);
-        } else {
-            // Caso: "/home/hola"
-            
-            int indexDeLaUltimaBarra = -1;
-            int i = 0;
-            while (path[i] != '\0') {
-                if (path[i] == '/') {
-                    indexDeLaUltimaBarra = i;
-                }
-                i++;
-            }
-            strncpy(parentPath, path, indexDeLaUltimaBarra);
-            parentPath[indexDeLaUltimaBarra] = '\0'; 
-            strncpy(newDirName, ultimaBarra + 1, FILE_NAME_MAX_LEN);
-        }
-    } else {
-        // Caso: "hola" 
-        strcpy(parentPath, ""); 
-        strncpy(newDirName, path, FILE_NAME_MAX_LEN);
-    }
-    newDirName[FILE_NAME_MAX_LEN] = '\0'; 
+    GetParentAndChildPath(path, parentPath, newDirName);
     OpenFile *parentFile = TranslatePath(parentPath, true);  
     
     if (parentFile == nullptr) {
@@ -831,14 +848,12 @@ FileSystem::MakeDirectory(const char *path) {
     }
 
     parentFile->GetFileTableEntry()->metadata_lock->Acquire();
-    parentFile->GetFileTableEntry()->data_lock->Acquire();
     Directory *parentDir = new Directory();
     parentDir->FetchFrom(parentFile);
 
     if (parentDir->Find(newDirName) != -1) {
         // El nombre ya existe
         parentFile->GetFileTableEntry()->metadata_lock->Release();
-        parentFile->GetFileTableEntry()->data_lock->Release();
         delete [] parentPath;
         delete [] newDirName;
         delete parentDir;
@@ -846,16 +861,15 @@ FileSystem::MakeDirectory(const char *path) {
         return false;
     }
 
-    freeMapFile->GetFileTableEntry()->data_lock->Acquire(); // TODO: VER SI TOMAR TAMBIEN EL METADATA_LOCK
+    freeMapFile->GetFileTableEntry()->metadata_lock->Acquire(); // TODO: VER SI TOMAR TAMBIEN EL METADATA_LOCK
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
     
     int newSector = freeMap->Find();
     if (newSector == -1) {
         // El disco esta lleno
-        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         parentFile->GetFileTableEntry()->metadata_lock->Release();
-        parentFile->GetFileTableEntry()->data_lock->Release();
         delete [] parentPath;
         delete [] newDirName;
         delete parentDir; 
@@ -868,9 +882,8 @@ FileSystem::MakeDirectory(const char *path) {
     
     if (!hdr->Allocate(freeMap, DIRECTORY_FILE_SIZE, true)) {
         freeMap->Clear(newSector);
-        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         parentFile->GetFileTableEntry()->metadata_lock->Release();
-        parentFile->GetFileTableEntry()->data_lock->Release();
         delete [] parentPath;
         delete [] newDirName;
         delete parentDir; 
@@ -885,9 +898,8 @@ FileSystem::MakeDirectory(const char *path) {
     file_table_lock->Acquire();
     if (!InsertFileTableEntry(FtEntry)) {
         file_table_lock->Release();
-        freeMapFile->GetFileTableEntry()->data_lock->Release();
+        freeMapFile->GetFileTableEntry()->metadata_lock->Release();
         parentFile->GetFileTableEntry()->metadata_lock->Release();
-        parentFile->GetFileTableEntry()->data_lock->Release();
 
         delete FtEntry->data_lock;
         delete FtEntry->metadata_lock;
@@ -907,7 +919,7 @@ FileSystem::MakeDirectory(const char *path) {
 
     hdr->WriteBack(newSector);
     freeMap->WriteBack(freeMapFile);
-    freeMapFile->GetFileTableEntry()->data_lock->Release();
+    freeMapFile->GetFileTableEntry()->metadata_lock->Release();
 
     Directory *newDir = new Directory();
     int parentSector = parentFile->GetFileTableEntry()->sector; 
@@ -922,7 +934,6 @@ FileSystem::MakeDirectory(const char *path) {
     parentDir->Add(newDirName, newSector); 
     parentDir->WriteBack(parentFile);
     
-    parentFile->GetFileTableEntry()->data_lock->Release();
     parentFile->GetFileTableEntry()->metadata_lock->Release();
 
     delete [] parentPath;
@@ -960,9 +971,10 @@ List<char*> *split(char *str, char separator) {
 }
 
 OpenFile*
-FileSystem::TranslatePath(char *path, bool isDirectory){
+FileSystem::TranslatePath(char *path, bool isDirectory) {
     
     ASSERT(path != nullptr);
+    //ASSERT(*path != '\0'); TODO: crear una copia del file si se va a retornar el cwd
 
     // TODO:: tomar locks necesarios
 

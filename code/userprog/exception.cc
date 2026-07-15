@@ -735,7 +735,7 @@ SyscallHandler(ExceptionType _et)
 
         case SC_LS: {
             int pathAddress = machine->ReadRegister(4);
-            char* path =  new char[256];
+            char* path = new char[256];
             
             if (!ReadStringFromUser(pathAddress, path, 256)) {
                 DEBUG('e', "Error: invalid pathAddress.\n");
@@ -744,12 +744,6 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            if (path[0] == '\0') {
-                DEBUG('e', "Error: empty path.\n");
-                delete [] path;
-                machine->WriteRegister(2, -1);
-                break;
-            }
             OpenFile *dirFile = fileSystem->TranslatePath(path, true);
 
             if (dirFile == nullptr) {
@@ -758,18 +752,16 @@ SyscallHandler(ExceptionType _et)
                 machine->WriteRegister(2, -1);
             } else {
                 dirFile->GetFileTableEntry()->metadata_lock->Acquire();
-                dirFile->GetFileTableEntry()->data_lock->Acquire();
 
                 Directory *dir = new Directory();
                 dir->FetchFrom(dirFile);
                 dir->ListConsole(synchConsole);
 
-                dirFile->GetFileTableEntry()->data_lock->Release();
                 dirFile->GetFileTableEntry()->metadata_lock->Release();
 
                 delete [] path;
                 delete dir;
-                delete dirFile;
+                if (dirFile != currentThread->GetCwd()) delete dirFile; TODO: ver todo de TranslatePath
             }
             machine->WriteRegister(2, 0);
             break;
