@@ -1,18 +1,12 @@
 #include "syscall.h"
-#include "lib.h"
 
 
 int
-main(void)
+main(int argc, char** argv)
 {
-    int s = Ls("/");
+    if (argc > 1) {
+        return Ls(argv[1]);
+    }
 
-    char l[64];
-    itoa(s, l);
-    puts(l);
-
-    s = Mkdir("/home");
-    itoa(s, l);
-    puts(l);
-    return 0;
+    return Ls("");
 }

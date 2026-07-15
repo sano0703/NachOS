@@ -52,6 +52,7 @@ public:
     void RestoreState();
     void FreePhysPages();
     Thread *GetOwner() const;
+    unsigned GetOwnerId() const;
     unsigned GetVpn(unsigned addr) const;
     unsigned GetOffset(unsigned addr) const;
     void SavePageEntryState(unsigned virtualPage, bool dirty, bool use, bool readOnly);
@@ -65,6 +66,7 @@ public:
 private:
 
     Thread *owner;
+    unsigned owner_id;
 
     Executable *exe;
     OpenFile *executable_file;

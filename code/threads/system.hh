@@ -35,7 +35,9 @@
     extern Statistics *stats;            ///< Performance metrics.
     extern Timer *timer;                 ///< The hardware alarm clock.
     extern unsigned numAliveThreads;
+    extern unsigned nextThreadId;
     extern Lock *aliveThreadsLock;
+    extern Lock *nextThreadIdLock;
 
     #ifdef USER_PROGRAM
     #include "machine/machine.hh"

@@ -36,7 +36,9 @@ Statistics *stats;            ///< Performance metrics.
 Timer *timer;                 ///< The hardware timer device, for invoking
                               ///< context switches.
 unsigned numAliveThreads = 0;
+unsigned nextThreadId = 0;
 Lock *aliveThreadsLock;
+Lock *nextThreadIdLock;
 
 #ifdef FILESYS_NEEDED
 FileSystem *fileSystem;
@@ -206,6 +208,7 @@ Initialize(int argc, char **argv)
     threadToBeDestroyed = nullptr;
 
     aliveThreadsLock = new Lock("numALiveThreads Lock");
+    nextThreadIdLock = new Lock("nextThreadIdLock Lock");
 
     // We did not explicitly allocate the current thread we are running in.
     // But if it ever tries to give up the CPU, we better have a `Thread`

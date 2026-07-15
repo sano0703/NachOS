@@ -155,6 +155,8 @@ public:
 
     void SetTempPriority(int new_priority);
 
+    unsigned GetThreadId() const;
+
     #ifdef FILESYS_NEEDED
     OpenFile *GetCwd() const;
     bool SetCwd(OpenFile* newDir);
@@ -178,6 +180,8 @@ private:
     int temp_priority;
 
     bool joinable;
+
+    unsigned thread_id;
 
     Semaphore *sem_join;
 

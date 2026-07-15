@@ -64,6 +64,10 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     if (strcmp(threadName, "main")) aliveThreadsLock->Acquire();
     numAliveThreads++;
     if (strcmp(threadName, "main")) aliveThreadsLock->Release();
+    if (currentThread) nextThreadIdLock->Acquire();
+    thread_id = nextThreadId;
+    nextThreadId++;
+    if (currentThread) nextThreadIdLock->Release();
 }
 
 /// De-allocate a thread.
@@ -381,6 +385,11 @@ int Thread::Join()
 
     return exit_status;
 
+}
+
+unsigned 
+Thread::GetThreadId() const {
+    return thread_id;
 }
 
 #ifdef FILESYS_NEEDED

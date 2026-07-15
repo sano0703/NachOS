@@ -153,8 +153,8 @@ SendPageToSwap(int victim) {
     AddressSpace *victimSpace = freeMemoryMap->GetOwner(victim);
     unsigned vpnVictim = freeMemoryMap->GetVpn(victim);
     char filename[64];
-    unsigned int ultimos_caracteres_owner = (long int)victimSpace->GetOwner() & 0xFFFF;
-    sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
+    unsigned int owner_id_truncated = (long int)victimSpace->GetOwnerId() & 0xFFFF;
+    sprintf(filename, "SWAP.%04x", owner_id_truncated);
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
@@ -289,7 +289,7 @@ SyscallHandler(ExceptionType _et)
             }
 
             char filename[FILE_NAME_MAX_LEN + 1];
-            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN)) {
+            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN+1)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in CREATE syscall.\n", FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
                 break;
@@ -318,7 +318,7 @@ SyscallHandler(ExceptionType _et)
 
             char filename[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr,
-                                    filename, FILE_NAME_MAX_LEN)) {
+                                    filename, FILE_NAME_MAX_LEN+1)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in REMOVE syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
@@ -383,7 +383,7 @@ SyscallHandler(ExceptionType _et)
 
             char filename[FILE_NAME_MAX_LEN + 1];
             if (!ReadStringFromUser(filenameAddr,
-                                    filename, FILE_NAME_MAX_LEN)) {
+                                    filename, FILE_NAME_MAX_LEN+1)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in OPEN syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
@@ -555,7 +555,7 @@ SyscallHandler(ExceptionType _et)
             }
 
             char *filename = new char[FILE_NAME_MAX_LEN + 1];
-            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN)) {
+            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN+1)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
@@ -603,7 +603,7 @@ SyscallHandler(ExceptionType _et)
             }
 
             char *filename = new char[FILE_NAME_MAX_LEN + 1];
-            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN)) {
+            if (!ReadStringFromUser(filenameAddr, filename, FILE_NAME_MAX_LEN+1)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC2 syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
@@ -893,8 +893,8 @@ PageFaultHandler(ExceptionType _et) {
         //memset(&mainMemory[t.physicalPage * PAGE_SIZE], 0, PAGE_SIZE);
 
         char filename[64];
-        unsigned int ultimos_caracteres_owner = (long int)currentThread & 0xFFFF;
-        sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
+        unsigned int owner_id_truncated = (long int)currentThread->GetThreadId() & 0xFFFF;
+        sprintf(filename, "SWAP.%04x", owner_id_truncated);
         OpenFile* swapFile = fileSystem->Open(filename);
         swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE); stats->numDiskReads++;
         t.valid = true;

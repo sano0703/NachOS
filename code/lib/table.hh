@@ -14,7 +14,7 @@
 template <class T>
 class Table {
 public:
-    static const unsigned SIZE = 20;
+    static const unsigned SIZE = 1024;
 
     /// Construct an empty table.
     Table();

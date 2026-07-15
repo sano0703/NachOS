@@ -28,6 +28,7 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     ASSERT(_owner != nullptr);
 
     owner = _owner;
+    owner_id = owner->GetThreadId();
 
     pageTableLock = new Lock("Page Table Lock");
 
@@ -136,8 +137,8 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     #ifdef SWAP
     SwappedPages = new Bitmap(numPages);
     char fname[64];
-    unsigned int ultimos_caracteres_owner = (long int)owner & 0xFFFF;
-    sprintf(fname, "SWAP.%04x", ultimos_caracteres_owner);
+    unsigned int owner_id_truncated = (long int)owner_id & 0xFFFF;
+    sprintf(fname, "SWAP.%04x", owner_id_truncated);
     fileSystem->Create(fname, size);
     #endif
 
@@ -159,8 +160,8 @@ AddressSpace::~AddressSpace()
     #ifdef SWAP
     delete SwappedPages;
     char filename[64];
-    unsigned int ultimos_caracteres_owner = (long int)owner & 0xFFFF;
-    sprintf(filename, "SWAP.%04x", ultimos_caracteres_owner);
+    unsigned int owner_id_truncated = (long int)owner_id & 0xFFFF;
+    sprintf(filename, "SWAP.%04x", owner_id_truncated);
     fileSystem->Remove(filename);
     #endif
     
@@ -320,4 +321,9 @@ AddressSpace::IsSwapped(unsigned vpn) {
 unsigned 
 AddressSpace::GetNumPages() const {
     return numPages;
+}
+
+unsigned
+AddressSpace::GetOwnerId() const {
+    return owner_id;
 }
