@@ -974,9 +974,6 @@ OpenFile*
 FileSystem::TranslatePath(char *path, bool isDirectory) {
     
     ASSERT(path != nullptr);
-    //ASSERT(*path != '\0'); TODO: crear una copia del file si se va a retornar el cwd
-
-    // TODO:: tomar locks necesarios
 
     Directory *dir = new Directory();
     OpenFile *file = nullptr;
@@ -998,11 +995,9 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
     while ((name = names->Pop()) != nullptr) {
         file->GetFileTableEntry()->metadata_lock->Acquire();
-        file->GetFileTableEntry()->data_lock->Acquire();
         dir->FetchFrom(file);
         int sector = dir->Find(name);
         file->GetFileTableEntry()->metadata_lock->Release();
-        file->GetFileTableEntry()->data_lock->Release();
 
         if (sector == -1) {
             if (file && !file_is_cwd) delete file;
@@ -1011,9 +1006,9 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
             break;
         }
 
-        OpenFile *old_file = file;
-
         file = nullptr;
+
+        file_is_cwd = false;
 
         file = OpenDirectory(sector, name);
 
@@ -1048,12 +1043,10 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
             if (!file_table_lock_released) file_table_lock->Release();
 
             delete [] name;
-            if (!file_is_cwd) delete old_file;
             break;
 
         }
 
-        if (!file_is_cwd) delete old_file;
         delete [] name;
 
         if (file && !names->Head() && !isDirectory) {
@@ -1077,6 +1070,43 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
     delete dir;
     if (names) delete names;
+
+    if (file_is_cwd && isDirectory) {
+        //Creamos una copia del cwd open_file
+        
+        bool file_table_lock_released = false;
+        file_table_lock->Acquire();
+        FileTableEntry *file_table_entry = GetFileTableEntryBySector(file->GetFileTableEntry()->sector);
+        if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
+            file = new OpenFile(file_table_entry->hdr, file_table_entry);
+            file_table_entry->numThreadsUsingFile++;
+        }
+        if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
+            file = nullptr;
+        }
+        if (file_table_entry == nullptr) {
+            // Creamos la entrada en la file table
+            FileHeader *hdr = new FileHeader;
+            hdr->FetchFrom(file->GetFileTableEntry()->sector);
+            file_table_entry = CreateFileTableEntry(file->GetFileTableEntry()->sector, file->GetFileTableEntry()->file_name, hdr);
+            file = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
+            if (!InsertFileTableEntry(file_table_entry)) {
+                // no hay mas espacio en la tabla
+                delete hdr;
+                delete file_table_entry;
+                file_table_lock->Release();
+                file_table_lock_released = true;
+                delete file;
+                file = nullptr;
+            }
+        }
+        if (!file_table_lock_released) file_table_lock->Release();
+
+    }
+
+    if (file_is_cwd && !isDirectory) {
+        return nullptr;
+    }
 
     return file;
 

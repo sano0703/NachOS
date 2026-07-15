@@ -761,7 +761,7 @@ SyscallHandler(ExceptionType _et)
 
                 delete [] path;
                 delete dir;
-                if (dirFile != currentThread->GetCwd()) delete dirFile; TODO: ver todo de TranslatePath
+                delete dirFile;
             }
             machine->WriteRegister(2, 0);
             break;
