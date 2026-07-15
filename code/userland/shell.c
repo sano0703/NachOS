@@ -1,4 +1,5 @@
 #include "syscall.h"
+#include "lib.h"
 
 
 #define MAX_LINE_SIZE  60
@@ -7,15 +8,6 @@
 
 #define NULL  ((void *) 0)
 
-static inline unsigned
-strlen(const char *s)
-{
-    // TODO: how to make sure that `s` is not `NULL`?
-
-    unsigned i;
-    for (i = 0; s[i] != '\0'; i++) {}
-    return i;
-}
 
 static inline void
 WritePrompt(OpenFileId output)
@@ -118,6 +110,11 @@ main(void)
 
         if (PrepareArguments((parallel) ? line + 1 : line, argv, MAX_ARG_COUNT) == 0) {
             WriteError("too many arguments.", OUTPUT);
+            continue;
+        }
+
+        if (line[0] != '\0' && line[1] != '\0' && line[0] == 'c' && line[1] == 'd') {
+            Chdir(argv[1]);
             continue;
         }
 

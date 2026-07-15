@@ -58,3 +58,23 @@ itoa(int n, char *str) {
         str[len - 1 - j] = temp;
     }
 }
+
+int streq(const char *a, const char *b) {
+    if (!a && !b) return 0;
+
+    if (!a) return -1;
+    if (!b) return -1;
+
+    while (*a != '\0' || b != '\0') {
+        if (*a == '\0') return (*b == '\0') ? 0 : -1;
+        if (*b == '\0') return (*a == '\0') ? 0 : -1;
+        if (*a == *b) {
+            a++;
+            b++;
+            continue;
+        }
+        return -1;
+    }
+
+    return -1;
+}
