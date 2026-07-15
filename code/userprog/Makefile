@@ -11,7 +11,7 @@
 # limitation of liability and disclaimer of warranty provisions.
 
 
-DEFINES      = -DUSER_PROGRAM -DFILESYS_NEEDED -DFILESYS \
+DEFINES      = -DUSER_PROGRAM -DFILESYS_NEEDED -DFILESYS_STUB \
                -DDFS_TICKS_FIX
 INCLUDE_DIRS = -I.. -I../bin -I../filesys -I../threads -I../machine
 HDR_FILES    = $(THREAD_HDR) $(USERPROG_HDR)
