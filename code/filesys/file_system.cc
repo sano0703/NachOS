@@ -162,6 +162,7 @@ FileSystem::FileSystem(bool format)
 
 FileSystem::~FileSystem()
 {
+    delete freeMapFile;
     for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
         if (file_table[i] != nullptr) {
             delete file_table[i]->data_lock;
@@ -172,7 +173,6 @@ FileSystem::~FileSystem()
             file_table[i] = nullptr;
         }
     }
-    delete freeMapFile;
     delete file_table_lock;
 }
 
@@ -443,6 +443,8 @@ FileSystem::Remove(const char *path)
     file_table_lock->Release();
 
     if (fileH->GetIsDirectory()) {
+
+        directoryFile->GetFileTableEntry()->metadata_lock->Release();
         
         file_table_entry = CreateFileTableEntry(sector, childPath, fileH);
         OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
@@ -471,6 +473,8 @@ FileSystem::Remove(const char *path)
             delete directoryFileToRemove;
             directoryFileToRemove = nullptr;
         }
+
+        directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
 
     }
 

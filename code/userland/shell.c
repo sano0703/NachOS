@@ -113,8 +113,34 @@ main(void)
             continue;
         }
 
-        if (line[0] != '\0' && line[1] != '\0' && line[0] == 'c' && line[1] == 'd') {
+        int line_length = strlen(line);
+
+        if (line_length > 1 && line[0] == 'c' && line[1] == 'd') {
             Chdir(argv[1]);
+            continue;
+        }
+
+        if (line_length > 1 && line[0] == 'l' && line[1] == 's') {
+            Ls((argv[1]) ? argv[1] : "");
+            continue;
+        }
+
+        if (line_length > 1 && line[0] == 'r' && line[1] == 'm') {
+            int i = 1;
+            while (argv[i] && i < MAX_ARG_COUNT) {
+
+                if (Remove(argv[i]) < 0) {
+                    puts("No existe el archivo: ");
+                    puts(argv[i]);
+                }
+                i++;
+
+            }
+            continue;
+        }
+
+        if (line_length > 4 && line[0] == 'm' && line[1] == 'k' && line[2] == 'd' && line[3] == 'i' && line[4] == 'r') {
+            Mkdir(argv[1]);
             continue;
         }
 
