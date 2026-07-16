@@ -451,16 +451,14 @@ FileSystem::Remove(const char *path)
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
 
-    bool fileHIsHaveToBeDeallocated = true;
+    bool fileHIsUsedByAFileTableEntry = false;
 
     if (fileH->GetIsDirectory()) {
 
-        fileHIsHaveToBeDeallocated = false; // vamos a usar a fileH para un OpenFile.
+        fileHIsUsedByAFileTableEntry = true; // vamos a usar a fileH para un OpenFile.
                                             // todo fileH creado para un OpenFile nunca
                                             // hay que liberarlo luego, ya que todos los threads
                                             // que luego habran ese archivo compartiran ese mismo fileH
-
-        directoryFile->GetFileTableEntry()->metadata_lock->Release();
         
         file_table_entry = CreateFileTableEntry(sector, childPath, fileH);
         if (InsertFileTableEntry(file_table_entry)) {
@@ -470,6 +468,7 @@ FileSystem::Remove(const char *path)
             dir_to_remove->FetchFrom(directoryFileToRemove);
             List<char*> *names = dir_to_remove->GetDirEntrieNames();
             char *name = nullptr;
+            directoryFile->GetFileTableEntry()->metadata_lock->Release();
             while ((name = names->Pop()) != nullptr) {
                 if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
                 char *path_to_remove = new char[strlen(path)+strlen(name)+2];
@@ -477,6 +476,7 @@ FileSystem::Remove(const char *path)
                 Remove(path_to_remove);
                 delete [] path_to_remove;
             }
+            directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
             delete names;
             delete dir_to_remove;
             delete directoryFileToRemove;
@@ -491,10 +491,13 @@ FileSystem::Remove(const char *path)
             delete file_table_entry;
         }
 
-        directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
-
     } else {
         file_table_lock->Release();
+    }
+
+    if (fileHIsUsedByAFileTableEntry) {
+        fileH = new FileHeader;
+        fileH->FetchFrom(sector);
     }
 
     freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
@@ -516,7 +519,7 @@ FileSystem::Remove(const char *path)
 
     delete directoryFile;
     delete [] childPath;
-    if (fileHIsHaveToBeDeallocated) delete fileH;
+    delete fileH;
     delete dir;
     delete freeMap;
     return true;
