@@ -104,6 +104,11 @@ public:
         return SystemDep::Unlink(name) == 0;
     }
 
+    bool CreateSwapDirectory() {
+        // TODO: crear directorio /swap
+        return true;
+    }
+
 };
 
 #else  // FILESYS
