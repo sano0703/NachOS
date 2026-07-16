@@ -7,6 +7,7 @@ cp ../userland/mkdir .
 cp ../userland/cp .
 cp ../userland/rm .
 cp ../userland/cat .
+cp ../userland/matmult .
 
 
 ./nachos -cp shell shell
@@ -18,3 +19,4 @@ cp ../userland/cat .
 ./nachos -cp cp cp
 ./nachos -cp rm rm
 ./nachos -cp cat cat
+./nachos -cp matmult matmult

@@ -282,7 +282,7 @@ TranslationEntry
 AddressSpace::GetPageEntry(unsigned virtualPage) {
     ASSERT(virtualPage < numPages);
     //pageTableLock->Acquire();
-    TranslationEntry t;
+    TranslationEntry t = {};
     t.virtualPage = pageTable[virtualPage].virtualPage;
     t.physicalPage = pageTable[virtualPage].physicalPage;
     t.dirty = pageTable[virtualPage].dirty;
@@ -295,6 +295,7 @@ AddressSpace::GetPageEntry(unsigned virtualPage) {
 
 void 
 AddressSpace::SetPageEntry(TranslationEntry e) {
+    ASSERT(e.virtualPage < numPages);
     //pageTableLock->Acquire();
     pageTable[e.virtualPage] = e;
     //pageTableLock->Release();

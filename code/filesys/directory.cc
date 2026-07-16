@@ -39,6 +39,7 @@ Directory::Directory()
     raw.table = new DirectoryEntry[NUM_DIR_ENTRIES];
     raw.tableSize = NUM_DIR_ENTRIES;
     for (unsigned i = 0; i < raw.tableSize; i++) {
+        memset(&raw.table[i], 0, sizeof(raw.table[i]));
         raw.table[i].inUse = false;
     }
 }

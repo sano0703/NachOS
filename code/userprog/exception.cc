@@ -151,6 +151,7 @@ void sumOneToAllAssignedFrames() {
 void
 SendPageToSwap(int victim) {
     AddressSpace *victimSpace = freeMemoryMap->GetOwner(victim);
+    ASSERT(victimSpace != nullptr);
     unsigned vpnVictim = freeMemoryMap->GetVpn(victim);
     char filename[64];
     unsigned int owner_id_truncated = (long int)victimSpace->GetOwnerId() & 0xFFFF;
