@@ -205,9 +205,6 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         file_table_entry->hdr->SetFileLength(file_table_entry->sector, position + numBytes);
     }
 
-    if (position + numBytes > fileLength) {
-        numBytes = fileLength - position;
-    }
     DEBUG('f', "Writing %u bytes at %u, from file of length %u.\n",
           numBytes, position, fileLength);
 

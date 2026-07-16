@@ -17,3 +17,4 @@ cp ../userland/cat .
 ./nachos -cp mkdir mkdir
 ./nachos -cp cp cp
 ./nachos -cp rm rm
+./nachos -cp cat cat
