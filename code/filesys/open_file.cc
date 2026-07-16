@@ -198,6 +198,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         unsigned sectores_asignados = file_table_entry->hdr->AddSectors(position + numBytes, cantidad_sectores_agregar);
         if (sectores_asignados < cantidad_sectores_agregar) {
             file_table_entry->data_lock->Release();
+            DEBUG('e', "No se pudieron asignar todos los sectores necesarios del archivo: %s\n", file_table_entry->file_name);
             return 0;
         }
         file_table_entry->hdr->WriteBack(file_table_entry->sector);

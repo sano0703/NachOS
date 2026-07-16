@@ -290,6 +290,7 @@ FileSystem::Create(const char *path, unsigned initialSize)
                 dir->WriteBack(directoryFile);
                 
             } else {
+                DEBUG('e', "No hay suficiente espacio en el disco para crear el archivo: %s\n", path);
                 freeMapFile->GetFileTableEntry()->metadata_lock->Release();
             }
             delete h;
