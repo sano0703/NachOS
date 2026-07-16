@@ -157,6 +157,9 @@ FileSystem::FileSystem(bool format)
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
         // NO liberar mapH ni dirH
+        // todo fileH creado para un OpenFile nunca
+        // hay que liberarlo luego, ya que todos los threads
+        // que luego habran ese archivo compartiran ese mismo fileH
     }
 }
 
@@ -351,16 +354,24 @@ FileSystem::Open(const char *path)
             FileHeader *hdr = new FileHeader;
             hdr->FetchFrom(sector);
             file_table_entry = CreateFileTableEntry(sector, childPath, hdr);
-            openFile = new OpenFile(hdr, file_table_entry);
-            if (!InsertFileTableEntry(file_table_entry)) {
-                // no hay mas espacio en la tabla
-                delete hdr;
-                delete file_table_entry;
+            if (InsertFileTableEntry(file_table_entry)) {
                 file_table_lock->Release();
                 file_table_lock_released = true;
-                delete openFile;
+                openFile = new OpenFile(hdr, file_table_entry);
+            } else {
+                file_table_lock->Release();
+                // no hay mas espacio en la tabla
+                delete hdr;
+                delete file_table_entry->data_lock;
+                delete file_table_entry->metadata_lock;
+                delete [] file_table_entry->file_name;
+                delete file_table_entry;
+                file_table_lock_released = true;
                 openFile = nullptr;
             }
+            // todo fileH creado para un OpenFile nunca
+            // hay que liberarlo luego, ya que todos los threads
+            // que luego habran ese archivo compartiran ese mismo fileH
         }
         if (!file_table_lock_released) file_table_lock->Release();
     }
@@ -440,17 +451,21 @@ FileSystem::Remove(const char *path)
     FileHeader *fileH = new FileHeader;
     fileH->FetchFrom(sector);
 
-    file_table_lock->Release();
+    bool fileHIsHaveToBeDeallocated = true;
 
     if (fileH->GetIsDirectory()) {
+
+        fileHIsHaveToBeDeallocated = false; // vamos a usar a fileH para un OpenFile.
+                                            // todo fileH creado para un OpenFile nunca
+                                            // hay que liberarlo luego, ya que todos los threads
+                                            // que luego habran ese archivo compartiran ese mismo fileH
 
         directoryFile->GetFileTableEntry()->metadata_lock->Release();
         
         file_table_entry = CreateFileTableEntry(sector, childPath, fileH);
-        OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
-        file_table_lock->Acquire();
         if (InsertFileTableEntry(file_table_entry)) {
             file_table_lock->Release();
+            OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
             Directory *dir_to_remove = new Directory();
             dir_to_remove->FetchFrom(directoryFileToRemove);
             List<char*> *names = dir_to_remove->GetDirEntrieNames();
@@ -466,16 +481,20 @@ FileSystem::Remove(const char *path)
             delete dir_to_remove;
             delete directoryFileToRemove;
         } else {
+            // no hay mas espacio en la tabla
             file_table_lock->Release();
             printf("La file table se quedo sin espacio mientras se eliminaba el directorio\n");
-            // no hay mas espacio en la tabla
+            delete fileH;
+            delete file_table_entry->data_lock;
+            delete file_table_entry->metadata_lock;
+            delete [] file_table_entry->file_name;
             delete file_table_entry;
-            delete directoryFileToRemove;
-            directoryFileToRemove = nullptr;
         }
 
         directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
 
+    } else {
+        file_table_lock->Release();
     }
 
     freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
@@ -497,7 +516,7 @@ FileSystem::Remove(const char *path)
 
     delete directoryFile;
     delete [] childPath;
-    delete fileH;
+    if (fileHIsHaveToBeDeallocated) delete fileH;
     delete dir;
     delete freeMap;
     return true;
@@ -881,18 +900,20 @@ FileSystem::OpenDirectory(int sector, const char *name) {
             delete hdr;
             return nullptr;
         }
-        char *name_copy = new char[strlen(name)+1];
-        sprintf(name_copy, "%s", name);
-        file_table_entry = CreateFileTableEntry(sector, name_copy, hdr);
-        openFile = new OpenFile(hdr, file_table_entry);
-        if (!InsertFileTableEntry(file_table_entry)) {
-            // no hay mas espacio en la tabla
-            delete hdr;
-            delete [] name_copy;
-            delete file_table_entry;
+        file_table_entry = CreateFileTableEntry(sector, name, hdr);
+        if (InsertFileTableEntry(file_table_entry)) {
             file_table_lock->Release();
             file_table_lock_released = true;
-            delete openFile;
+            openFile = new OpenFile(hdr, file_table_entry);
+        } else {
+            // no hay mas espacio en la tabla
+            file_table_lock->Release();
+            file_table_lock_released = true;
+            delete hdr;
+            delete file_table_entry->data_lock;
+            delete file_table_entry->metadata_lock;
+            delete [] file_table_entry->file_name;
+            delete file_table_entry;
             openFile = nullptr;
         }
     }
@@ -1096,14 +1117,19 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
                 FileHeader *hdr = new FileHeader;
                 hdr->FetchFrom(sector);
                 file_table_entry = CreateFileTableEntry(sector, name, hdr);
-                file = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
-                if (!InsertFileTableEntry(file_table_entry)) {
-                    // no hay mas espacio en la tabla
-                    delete hdr;
-                    delete file_table_entry;
+                if (InsertFileTableEntry(file_table_entry)) {
                     file_table_lock->Release();
                     file_table_lock_released = true;
-                    delete file;
+                    file = new OpenFile(hdr, file_table_entry);
+                } else {
+                    // no hay mas espacio en la tabla
+                    file_table_lock->Release();
+                    file_table_lock_released = true;
+                    delete hdr;
+                    delete file_table_entry->data_lock;
+                    delete file_table_entry->metadata_lock;
+                    delete [] file_table_entry->file_name;
+                    delete file_table_entry;
                     file = nullptr;
                 }
             }
@@ -1156,14 +1182,19 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
             FileHeader *hdr = new FileHeader;
             hdr->FetchFrom(file->GetFileTableEntry()->sector);
             file_table_entry = CreateFileTableEntry(file->GetFileTableEntry()->sector, file->GetFileTableEntry()->file_name, hdr);
-            file = new OpenFile(hdr, file_table_entry);  // `name` was found in directory.
-            if (!InsertFileTableEntry(file_table_entry)) {
-                // no hay mas espacio en la tabla
-                delete hdr;
-                delete file_table_entry;
+            if (InsertFileTableEntry(file_table_entry)) {
                 file_table_lock->Release();
                 file_table_lock_released = true;
-                delete file;
+                file = new OpenFile(hdr, file_table_entry);
+            } else {
+                // no hay mas espacio en la tabla
+                file_table_lock->Release();
+                file_table_lock_released = true;
+                delete hdr;
+                delete file_table_entry->data_lock;
+                delete file_table_entry->metadata_lock;
+                delete [] file_table_entry->file_name;
+                delete file_table_entry;
                 file = nullptr;
             }
         }
