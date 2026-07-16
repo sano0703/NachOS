@@ -138,7 +138,7 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     SwappedPages = new Bitmap(numPages);
     char fname[64];
     unsigned int owner_id_truncated = (long int)owner_id & 0xFFFF;
-    sprintf(fname, "SWAP.%04x", owner_id_truncated);
+    sprintf(fname, "/swap/SWAP.%04x", owner_id_truncated);
     if (!fileSystem->Create(fname, size)) {
         DEBUG('e', "No se pudo crear el archivo swap: %s\n", fname);
     }
@@ -163,7 +163,7 @@ AddressSpace::~AddressSpace()
     delete SwappedPages;
     char filename[64];
     unsigned int owner_id_truncated = (long int)owner_id & 0xFFFF;
-    sprintf(filename, "SWAP.%04x", owner_id_truncated);
+    sprintf(filename, "/swap/SWAP.%04x", owner_id_truncated);
     fileSystem->Remove(filename);
     #endif
     

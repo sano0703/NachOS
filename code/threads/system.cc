@@ -255,6 +255,7 @@ Initialize(int argc, char **argv)
 
 #ifdef FILESYS_NEEDED
     fileSystem = new FileSystem(format);
+    fileSystem->CreateSwapDirectory();
 #endif
 
 #ifdef FILESYS_NEEDED

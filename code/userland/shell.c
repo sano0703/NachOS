@@ -140,7 +140,16 @@ main(void)
         }
 
         if (line_length > 4 && line[0] == 'm' && line[1] == 'k' && line[2] == 'd' && line[3] == 'i' && line[4] == 'r') {
-            Mkdir(argv[1]);
+            int i = 1;
+            while (argv[i] && i < MAX_ARG_COUNT) {
+
+                if (Mkdir(argv[i]) < 0) {
+                    puts("No se se pudo crear el directorio: ");
+                    puts(argv[i]);
+                }
+                i++;
+
+            }
             continue;
         }
 

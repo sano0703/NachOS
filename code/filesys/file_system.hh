@@ -174,6 +174,8 @@ public:
 
     OpenFile *OpenDirectory(int sector, const char *name); // copiar y pegar open(), sacarle cosas.
 
+    bool CreateSwapDirectory();
+
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
                             ///< file.

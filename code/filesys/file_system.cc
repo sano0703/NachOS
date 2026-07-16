@@ -179,6 +179,40 @@ FileSystem::~FileSystem()
     delete file_table_lock;
 }
 
+bool
+FileSystem::CreateSwapDirectory() {
+        // Si ya existe /swap, la borramos y creamos un nuevo /swap
+        // si no existe, lo creamos
+        Directory *dir = new Directory();
+        OpenFile *directoryFile = nullptr;
+        directoryFile = TranslatePath((char*)"/", true);
+
+        if (!directoryFile) {
+            DEBUG('e', "No se pudo abrir el directorio /\n");
+            delete dir;
+            return false;
+        }
+
+        dir->FetchFrom(directoryFile);
+        delete directoryFile;
+
+        if (dir->Find("swap") != -1) {
+            if (!Remove("/swap")) {
+                DEBUG('e', "No se pudo eliminar el directorio /swap\n");
+                delete dir;
+                return false;
+            }
+        }
+
+        delete dir;
+
+        if (!MakeDirectory("/swap")) {
+            DEBUG('e', "No se pudo crear el directorio /swap\n");
+            return false;
+        }
+        return true;
+}
+
 void GetParentAndChildPath(const char *path, char *parentPath, char *childPath) {
     const char *ultimaBarra = strrchr(path, '/');
     if (ultimaBarra != nullptr) {
