@@ -457,7 +457,7 @@ FileSystem::Remove(const char *path)
     dir->FetchFrom(directoryFile);
     int sector = dir->Find(childPath);
     if (sector == -1) {
-       printf("No encontro el archivo a eliminar\n");
+       DEBUG('f', "No encontro el archivo a eliminar: %s\n", path);
        delete dir;
        directoryFile->GetFileTableEntry()->metadata_lock->Release();
        delete directoryFile;

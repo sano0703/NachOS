@@ -188,7 +188,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     bool firstAligned, lastAligned;
     char *buf;
 
-    if (position >= fileLength) {
+    if (position > fileLength) {
         file_table_entry->data_lock->Release();
         return 0;  // Check request.
     }
