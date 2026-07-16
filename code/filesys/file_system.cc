@@ -1202,7 +1202,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
     delete dir;
     if (names) delete names;
 
-    if (file_is_cwd && isDirectory) {
+    if (file && file_is_cwd && isDirectory) {
         //Creamos una copia del cwd open_file
         
         bool file_table_lock_released = false;

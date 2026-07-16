@@ -116,7 +116,9 @@ main(void)
         int line_length = strlen(line);
 
         if (line_length > 1 && line[0] == 'c' && line[1] == 'd') {
-            Chdir(argv[1]);
+            if (Chdir(argv[1]) < 0) {
+                puts("ruta invalida");
+            }
             continue;
         }
 
@@ -130,7 +132,7 @@ main(void)
             while (argv[i] && i < MAX_ARG_COUNT) {
 
                 if (Remove(argv[i]) < 0) {
-                    puts("No existe el archivo: ");
+                    puts("no existe el archivo: ");
                     puts(argv[i]);
                 }
                 i++;
@@ -144,7 +146,7 @@ main(void)
             while (argv[i] && i < MAX_ARG_COUNT) {
 
                 if (Mkdir(argv[i]) < 0) {
-                    puts("No se se pudo crear el directorio: ");
+                    puts("no se se pudo crear el directorio: ");
                     puts(argv[i]);
                 }
                 i++;
@@ -161,7 +163,21 @@ main(void)
         // TODO: check for errors when calling `Exec`; this depends on how
         //       errors are reported.
 
-        if (!parallel) Join(newProc);
+        if (newProc < 0) {
+            puts("comando invalido");
+            continue;
+        }
+
+        int status = 0;
+
+        if (!parallel) {
+            status = Join(newProc);
+            char salida[64];
+            itoa(status, salida);
+            puts("salida del programa:");
+            puts(salida);
+
+        }
 
         parallel = 0;
 

@@ -667,19 +667,18 @@ SyscallHandler(ExceptionType _et)
         case SC_CHDIR: {
             int pathAddress = machine->ReadRegister(4);
             
-            if (!pathAddress) {
-                DEBUG('e', "Error: address to path string is null.\n");
-                machine->WriteRegister(2, -1);
-                break;
-            }
+            char* path = nullptr;
 
-            char* path = new char[256];
-            
-            if (!ReadStringFromUser(pathAddress, path, 256)) {
-                DEBUG('e', "Error: invalid pathAddress.\n");
-                delete [] path;
-                machine->WriteRegister(2, -1);
-                break;
+            if (pathAddress) {
+                path = new char[256];
+                if (!ReadStringFromUser(pathAddress, path, 256)) {
+                    DEBUG('e', "Error: invalid pathAddress.\n");
+                    delete [] path;
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+            } else {
+                path = new char[2]; path[0] = '/'; path[1] = '\0';
             }
 
             OpenFile* newDirectory = fileSystem->TranslatePath(path, true);
