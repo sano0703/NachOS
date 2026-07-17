@@ -155,6 +155,7 @@ OpenFile::ReadAtNoThreadSafe(char *into, unsigned numBytes, unsigned position)
     char *buf;
 
     if (position >= fileLength) {
+        DEBUG('f', "Se pidio leer en una posicion mayor o igual a la longitud del archivo\n");
         return 0;  // Check request.
     }
     if (position + numBytes > fileLength) {

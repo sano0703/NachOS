@@ -157,8 +157,6 @@ DoubleIndirectTable::AddSectors(Bitmap *freeMap, unsigned numSectors) {
 
         unsigned sectores_asignados = one_indirect_tables[i]->AddSectors(freeMap, numSectorsLeft);
 
-        if (!sectores_asignados) break;
-
         numSectorsLeft -= sectores_asignados;
         
     }
