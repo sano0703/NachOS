@@ -1189,7 +1189,71 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 char *
 FileSystem::DirectorySectorToAbsolutePath(int sector) {
     if (sector < 0) return nullptr;
-    return nullptr;
+    if (sector == DIRECTORY_SECTOR) {
+        // estoy en el directorio /
+        char *absolutePath = new char[2];
+        snprintf(absolutePath, 2, "%s", "/");
+        return absolutePath;
+    }
+    OpenFile *directoryFile = OpenDirectory(sector);
+    if (!directoryFile) {
+        // el sector no es el fileHeader de un directorio
+        return nullptr;
+    }
+    Directory *dir = new Directory();
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    dir->FetchFrom(directoryFile);
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    delete directoryFile;
+    int parentDirSector = -1;
+    for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+        if (dir->GetRaw()->table[i].inUse && strcmp(dir->GetRaw()->table[i].name, "..") == 0) {
+            parentDirSector = dir->GetRaw()->table[i].sector;
+            break;
+        }
+    }
+    delete dir;
+    if (parentDirSector == -1) {
+        DEBUG('f', "No se encontro la dirEntry .. en DirectorySectorToAbsolutePath()\n");
+        return nullptr;
+    }
+
+    char *dirName = nullptr;
+    directoryFile = OpenDirectory(parentDirSector);
+    if (!directoryFile) {
+        DEBUG('f', "La dirEntry .. no era un directorio\n");
+        return nullptr;
+    }
+    dir = new Directory();
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    dir->FetchFrom(directoryFile);
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    delete directoryFile;
+    for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+        if (dir->GetRaw()->table[i].inUse && dir->GetRaw()->table[i].sector == sector) {
+            int length = strlen(dir->GetRaw()->table[i].name) + 1;
+            dirName = new char[length];
+            snprintf(dirName, length, "%s", dir->GetRaw()->table[i].name);
+            break;
+        }
+    }
+    delete dir;
+    if (!dirName) {
+        DEBUG('f', "No se encontro la dirEntry del directorio en el directorio padre en DirectorySectorToAbsolutePath()\n");
+        return nullptr;
+    }
+    char *prefix = DirectorySectorToAbsolutePath(parentDirSector);
+    if (!prefix) {
+        DEBUG('f', "No se pudo crear el prefijo de ruta del directorio padre\n");
+        delete [] dirName;
+        return nullptr;
+    }
+    int length = strlen(prefix) + strlen(dirName) + 2;
+    char *absolutePath = new char[length];
+    snprintf(absolutePath, length, "%s%s/", prefix, dirName);
+    delete [] prefix;
+    delete [] dirName;
+    return absolutePath;
 }
 
 char *
@@ -1200,12 +1264,9 @@ FileSystem::SectorToAbsolutePath(int sector) {
         snprintf(absolutePath, 2, "%s", "/");
         return absolutePath;
     }
-    Directory *dir = new Directory();
     OpenFile *directoryFile = OpenDirectory(DIRECTORY_SECTOR);
-    if (!directoryFile) {
-        delete dir;
-        return nullptr;
-    }
+    if (!directoryFile) return nullptr;
+    Directory *dir = new Directory();
     directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
     dir->FetchFrom(directoryFile);
     directoryFile->GetFileTableEntry()->metadata_lock->Release();
