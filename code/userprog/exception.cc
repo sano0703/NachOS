@@ -568,7 +568,7 @@ SyscallHandler(ExceptionType _et)
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
-            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector, currentThread->GetCwd()->GetFileTableEntry()->file_name));
+            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector));
             #endif
             #endif
 
@@ -616,7 +616,8 @@ SyscallHandler(ExceptionType _et)
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
-            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector, currentThread->GetCwd()->GetFileTableEntry()->file_name));
+            // TODO: si OpenDirectory es nullptr, no crear el child_process y retornar error
+            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector));
             #endif
             #endif
 

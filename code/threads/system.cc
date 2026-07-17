@@ -260,7 +260,7 @@ Initialize(int argc, char **argv)
 
 #ifdef FILESYS_NEEDED
 #ifdef FILESYS
-    currentThread->SetCwd(fileSystem->OpenDirectory(1, "/"));
+    currentThread->SetCwd(fileSystem->OpenDirectory(1));
 #endif
 #endif
 

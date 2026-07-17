@@ -8,7 +8,6 @@
 
 
 #include "machine/disk.hh"
-#include "DoubleIndirectTable.hh"
 
 static const unsigned NUM_DIRECT
   = (SECTOR_SIZE / sizeof (int)) * (SECTOR_SIZE / sizeof (int));

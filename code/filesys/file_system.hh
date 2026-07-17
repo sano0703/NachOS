@@ -55,7 +55,6 @@ struct FileTableEntry {
     unsigned numThreadsUsingFile;
     int sector;
     bool readyToRemove;
-    char *file_name;
     Lock *data_lock;
     Lock *metadata_lock;
     FileHeader *hdr;
@@ -168,13 +167,11 @@ public:
 
     FileTableEntry *GetFileTableEntryBySector(int sector) const;
 
-    FileTableEntry *GetFileTableEntryByFileName(char* file_name) const;
-
     bool InsertFileTableEntry(FileTableEntry *file_table_entry);
 
     bool DeleteFileTableEntry(FileTableEntry *file_table_entry);
 
-    FileTableEntry *CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const;
+    FileTableEntry *CreateFileTableEntry(int sector, FileHeader *hdr) const;
 
     OpenFile *GetFreeMapFile() const;
 
@@ -182,7 +179,9 @@ public:
 
     bool MakeDirectory(const char* path); //Recordar crear . y ..
 
-    OpenFile *OpenDirectory(int sector, const char *name); // copiar y pegar open(), sacarle cosas.
+    OpenFile *OpenDirectory(int sector); // copiar y pegar open(), sacarle cosas.
+
+    char *SectorToAbsolutePath(int sector);
 
     bool CreateSwapDirectory();
 

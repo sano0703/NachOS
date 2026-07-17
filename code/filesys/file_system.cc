@@ -115,8 +115,8 @@ FileSystem::FileSystem(bool format)
         // The file system operations assume these two files are left open
         // while Nachos is running.
 
-        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
-        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "/", dirH);
+        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, mapH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, dirH);
 
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
         OpenFile *directoryFile = new OpenFile(dirH, file_table_entry_directory);
@@ -151,8 +151,8 @@ FileSystem::FileSystem(bool format)
         FileHeader *dirH = new FileHeader;
         mapH->FetchFrom(FREE_MAP_SECTOR);
         dirH->FetchFrom(DIRECTORY_SECTOR);
-        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, "freeMap", mapH);
-        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, "/", dirH);
+        FileTableEntry *file_table_entry_freeMap = CreateFileTableEntry(FREE_MAP_SECTOR, mapH);
+        FileTableEntry *file_table_entry_directory = CreateFileTableEntry(DIRECTORY_SECTOR, dirH);
         freeMapFile   = new OpenFile(mapH, file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_freeMap);
         InsertFileTableEntry(file_table_entry_directory);
@@ -170,7 +170,6 @@ FileSystem::~FileSystem()
         if (file_table[i] != nullptr) {
             delete file_table[i]->data_lock;
             delete file_table[i]->metadata_lock;
-            delete [] file_table[i]->file_name;
             delete file_table[i]->hdr;
             delete file_table[i];
             file_table[i] = nullptr;
@@ -388,7 +387,7 @@ FileSystem::Open(const char *path)
             // Creamos la entrada en la file table
             FileHeader *hdr = new FileHeader;
             hdr->FetchFrom(sector);
-            file_table_entry = CreateFileTableEntry(sector, childPath, hdr);
+            file_table_entry = CreateFileTableEntry(sector, hdr);
             if (InsertFileTableEntry(file_table_entry)) {
                 file_table_lock->Release();
                 file_table_lock_released = true;
@@ -399,7 +398,6 @@ FileSystem::Open(const char *path)
                 delete hdr;
                 delete file_table_entry->data_lock;
                 delete file_table_entry->metadata_lock;
-                delete [] file_table_entry->file_name;
                 delete file_table_entry;
                 file_table_lock_released = true;
                 openFile = nullptr;
@@ -495,7 +493,7 @@ FileSystem::Remove(const char *path)
                                             // hay que liberarlo luego, ya que todos los threads
                                             // que luego habran ese archivo compartiran ese mismo fileH
         
-        file_table_entry = CreateFileTableEntry(sector, childPath, fileH);
+        file_table_entry = CreateFileTableEntry(sector, fileH);
         if (InsertFileTableEntry(file_table_entry)) {
             file_table_lock->Release();
             OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
@@ -522,7 +520,6 @@ FileSystem::Remove(const char *path)
             delete fileH;
             delete file_table_entry->data_lock;
             delete file_table_entry->metadata_lock;
-            delete [] file_table_entry->file_name;
             delete file_table_entry;
         }
 
@@ -823,29 +820,6 @@ FileSystem::GetFileTableEntryBySector(int sector) const {
 
 }
 
-FileTableEntry*
-FileSystem::GetFileTableEntryByFileName(char* file_name) const {
-
-    FileTableEntry *entry = nullptr;
-
-    for (int i = 0; i < MAX_FILE_TABLE_SIZE; i++) {
-
-        FileTableEntry *file_table_entry = file_table[i];
-
-        if (file_table_entry == nullptr) continue;
-
-        if (strcmp(file_table_entry->file_name, file_name)) continue;
-        
-        entry = file_table_entry;
-
-        break;
-
-    }
-
-    return entry;
-
-}
-
 bool 
 FileSystem::InsertFileTableEntry(FileTableEntry *file_table_entry) {
 
@@ -879,7 +853,6 @@ FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
 
         delete file_table[i]->data_lock;
         delete file_table[i]->metadata_lock;
-        delete [] file_table[i]->file_name;
         delete file_table[i]->hdr;
 
         delete file_table[i];
@@ -897,12 +870,10 @@ FileSystem::DeleteFileTableEntry(FileTableEntry *file_table_entry) {
 }
 
 FileTableEntry *
-FileSystem::CreateFileTableEntry(int sector, const char *file_name, FileHeader *hdr) const {
+FileSystem::CreateFileTableEntry(int sector, FileHeader *hdr) const {
     FileTableEntry *file_table_entry = new FileTableEntry;
     file_table_entry->data_lock = new Lock("");
     file_table_entry->metadata_lock = new Lock("");
-    file_table_entry->file_name = new char[strlen(file_name)+1];
-    sprintf(file_table_entry->file_name, "%s", file_name);
     file_table_entry->numThreadsUsingFile = 1;
     file_table_entry->readyToRemove = false;
     file_table_entry->sector = sector;
@@ -916,7 +887,7 @@ FileSystem::GetFreeMapFile() const {
 }
 
 OpenFile *
-FileSystem::OpenDirectory(int sector, const char *name) {
+FileSystem::OpenDirectory(int sector) {
     ASSERT(sector >= 0);
     OpenFile *openFile = nullptr;
     bool file_table_lock_released = false;
@@ -938,7 +909,7 @@ FileSystem::OpenDirectory(int sector, const char *name) {
             delete hdr;
             return nullptr;
         }
-        file_table_entry = CreateFileTableEntry(sector, name, hdr);
+        file_table_entry = CreateFileTableEntry(sector, hdr);
         if (InsertFileTableEntry(file_table_entry)) {
             file_table_lock->Release();
             file_table_lock_released = true;
@@ -950,7 +921,6 @@ FileSystem::OpenDirectory(int sector, const char *name) {
             delete hdr;
             delete file_table_entry->data_lock;
             delete file_table_entry->metadata_lock;
-            delete [] file_table_entry->file_name;
             delete file_table_entry;
             openFile = nullptr;
         }
@@ -1019,7 +989,7 @@ FileSystem::MakeDirectory(const char *path) {
         return false;
     }
 
-    FileTableEntry* FtEntry = CreateFileTableEntry(newSector, newDirName, hdr);
+    FileTableEntry* FtEntry = CreateFileTableEntry(newSector, hdr);
 
     file_table_lock->Acquire();
     if (!InsertFileTableEntry(FtEntry)) {
@@ -1029,7 +999,6 @@ FileSystem::MakeDirectory(const char *path) {
 
         delete FtEntry->data_lock;
         delete FtEntry->metadata_lock;
-        delete [] FtEntry->file_name;
         delete FtEntry;
         delete hdr;
 
@@ -1108,7 +1077,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
     bool file_is_cwd = false;
 
     if (path[0] == '/') {
-        file = OpenDirectory(DIRECTORY_SECTOR, "/");
+        file = OpenDirectory(DIRECTORY_SECTOR);
         names = split(path+1, '/');
     } else {
         ASSERT(currentThread->GetCwd() != nullptr);
@@ -1136,7 +1105,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
         file_is_cwd = false;
 
-        file = OpenDirectory(sector, name);
+        file = OpenDirectory(sector);
 
         if (!file && names->IsEmpty() && !isDirectory) {
 
@@ -1154,7 +1123,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
                 // Creamos la entrada en la file table
                 FileHeader *hdr = new FileHeader;
                 hdr->FetchFrom(sector);
-                file_table_entry = CreateFileTableEntry(sector, name, hdr);
+                file_table_entry = CreateFileTableEntry(sector, hdr);
                 if (InsertFileTableEntry(file_table_entry)) {
                     file_table_lock->Release();
                     file_table_lock_released = true;
@@ -1166,7 +1135,6 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
                     delete hdr;
                     delete file_table_entry->data_lock;
                     delete file_table_entry->metadata_lock;
-                    delete [] file_table_entry->file_name;
                     delete file_table_entry;
                     file = nullptr;
                 }
@@ -1204,7 +1172,7 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
     if (file && file_is_cwd && isDirectory) {
         //Creamos una copia del cwd OpenFile
-        file = OpenDirectory(file->GetFileTableEntry()->sector, file->GetFileTableEntry()->file_name);
+        file = OpenDirectory(file->GetFileTableEntry()->sector);
     }
 
     if (file_is_cwd && !isDirectory) {
@@ -1213,4 +1181,11 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 
     return file;
 
+}
+
+char *
+FileSystem::SectorToAbsolutePath(int sector) {
+    if (sector < 0) return nullptr;
+
+    
 }

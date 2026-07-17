@@ -41,7 +41,12 @@ OpenFile::~OpenFile()
         fileSystem->GetFileTableLock()->Release();
         // y si justo aca viene otro y elimina el archivo antes que yo? simplemente
         // no encontrara el archivo en el directorio y no hace nada
-        fileSystem->Remove(file_table_entry->file_name); // elimino el archivo
+        char *absolute_path = fileSystem->SectorToAbsolutePath(file_table_entry->sector);
+        if (!absolute_path) {
+            // alguien ya elimino el archivo
+            return;
+        }
+        fileSystem->Remove(absolute_path); // elimino el archivo
         return;
     } else if (file_table_entry->numThreadsUsingFile == 0) {
         fileSystem->DeleteFileTableEntry(file_table_entry);
@@ -198,7 +203,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         unsigned sectores_asignados = file_table_entry->hdr->AddSectors(position + numBytes, cantidad_sectores_agregar);
         if (sectores_asignados < cantidad_sectores_agregar) {
             file_table_entry->data_lock->Release();
-            DEBUG('e', "No se pudieron asignar todos los sectores necesarios del archivo: %s\n", file_table_entry->file_name);
+            DEBUG('f', "No se pudieron asignar todos los sectores necesarios para el archivo\n");
             return 0;
         }
         file_table_entry->hdr->WriteBack(file_table_entry->sector);
