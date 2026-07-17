@@ -8,6 +8,7 @@ cp ../userland/cp .
 cp ../userland/rm .
 cp ../userland/cat .
 cp ../userland/matmult .
+cp ../userland/filetest .
 
 
 ./nachos -cp shell shell
@@ -20,3 +21,4 @@ cp ../userland/matmult .
 ./nachos -cp rm rm
 ./nachos -cp cat cat
 ./nachos -cp matmult matmult
+./nachos -cp filetest filetest

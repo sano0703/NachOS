@@ -155,7 +155,7 @@ SendPageToSwap(int victim) {
     unsigned vpnVictim = freeMemoryMap->GetVpn(victim);
     char filename[64];
     unsigned int owner_id_truncated = (long int)victimSpace->GetOwnerId() & 0xFFFF;
-    sprintf(filename, "/swap/SWAP.%04x", owner_id_truncated);
+    sprintf(filename, SWAP_FILE_PATH, owner_id_truncated);
     char *mainMemory = machine->mainMemory;
     TranslationEntry t = victimSpace->GetPageEntry(vpnVictim);
 
@@ -894,7 +894,7 @@ PageFaultHandler(ExceptionType _et) {
 
         char filename[64];
         unsigned int owner_id_truncated = (long int)currentThread->GetThreadId() & 0xFFFF;
-        sprintf(filename, "/swap/SWAP.%04x", owner_id_truncated);
+        sprintf(filename, SWAP_FILE_PATH, owner_id_truncated);
         OpenFile* swapFile = fileSystem->Open(filename);
         swapFile->ReadAt(&mainMemory[t.physicalPage * PAGE_SIZE], PAGE_SIZE, t.virtualPage * PAGE_SIZE); stats->numDiskReads++;
         t.valid = true;

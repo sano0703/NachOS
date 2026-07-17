@@ -45,6 +45,12 @@ class Lock;
 
 #define MAX_FILE_TABLE_SIZE 1024
 
+#ifdef FILESYS_STUB
+#define SWAP_FILE_PATH "SWAP.%04x"
+#else
+#define SWAP_FILE_PATH "/swap/SWAP.%04x"
+#endif
+
 struct FileTableEntry {
     unsigned numThreadsUsingFile;
     int sector;
