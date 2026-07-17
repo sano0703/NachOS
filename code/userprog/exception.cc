@@ -34,6 +34,8 @@
 #include "stdlib.h"
 #include <cstdio>
 
+#define MAX_COMMAND_SIZE 256
+
 
 #ifdef SWAP
 int
@@ -289,8 +291,8 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char filename[256];
-            if (!ReadStringFromUser(filenameAddr, filename, 256)) {
+            char filename[MAX_COMMAND_SIZE];
+            if (!ReadStringFromUser(filenameAddr, filename, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in CREATE syscall.\n", FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
                 break;
@@ -317,9 +319,9 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char filename[256];
+            char filename[MAX_COMMAND_SIZE];
             if (!ReadStringFromUser(filenameAddr,
-                                    filename, 256)) {
+                                    filename, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in REMOVE syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
@@ -382,9 +384,9 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char filename[256];
+            char filename[MAX_COMMAND_SIZE];
             if (!ReadStringFromUser(filenameAddr,
-                                    filename, 256)) {
+                                    filename, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in OPEN syscall.\n",
                       FILE_NAME_MAX_LEN);
                 machine->WriteRegister(2, -1);
@@ -555,8 +557,8 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char *filename = new char[256];
-            if (!ReadStringFromUser(filenameAddr, filename, 256)) {
+            char *filename = new char[MAX_COMMAND_SIZE];
+            if (!ReadStringFromUser(filenameAddr, filename, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
@@ -603,8 +605,8 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char *filename = new char[256];
-            if (!ReadStringFromUser(filenameAddr, filename, 256)) {
+            char *filename = new char[MAX_COMMAND_SIZE];
+            if (!ReadStringFromUser(filenameAddr, filename, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: filename string too long (maximum is %u bytes) in EXEC2 syscall.\n", FILE_NAME_MAX_LEN);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
@@ -670,8 +672,8 @@ SyscallHandler(ExceptionType _et)
             char* path = nullptr;
 
             if (pathAddress) {
-                path = new char[256];
-                if (!ReadStringFromUser(pathAddress, path, 256)) {
+                path = new char[MAX_COMMAND_SIZE];
+                if (!ReadStringFromUser(pathAddress, path, MAX_COMMAND_SIZE)) {
                     DEBUG('e', "Error: invalid pathAddress.\n");
                     delete [] path;
                     machine->WriteRegister(2, -1);
@@ -708,8 +710,8 @@ SyscallHandler(ExceptionType _et)
                 machine->WriteRegister(2, -1);
                 break;
             } else {
-                char* path = new char[256];
-                if (!ReadStringFromUser(pathAddress, path, 256)) {
+                char* path = new char[MAX_COMMAND_SIZE];
+                if (!ReadStringFromUser(pathAddress, path, MAX_COMMAND_SIZE)) {
                     DEBUG('e', "Error: invalid pathAddress.\n");
                     delete [] path;
                     machine->WriteRegister(2, -1);
@@ -735,9 +737,9 @@ SyscallHandler(ExceptionType _et)
 
         case SC_LS: {
             int pathAddress = machine->ReadRegister(4);
-            char* path = new char[256];
+            char* path = new char[MAX_COMMAND_SIZE];
             
-            if (!ReadStringFromUser(pathAddress, path, 256)) {
+            if (!ReadStringFromUser(pathAddress, path, MAX_COMMAND_SIZE)) {
                 DEBUG('e', "Error: invalid pathAddress.\n");
                 delete [] path;
                 machine->WriteRegister(2, -1);
@@ -765,6 +767,31 @@ SyscallHandler(ExceptionType _et)
             }
             machine->WriteRegister(2, 0);
             break;
+        }
+
+        case SC_CWD: {
+            int userAddress = machine->ReadRegister(4);
+            int size = machine->ReadRegister(5);
+
+            if(!userAddress) {
+                DEBUG('e', "Error: address to userAddres is nullptr.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            if (!size) {
+                machine->WriteRegister(2, 0);
+                break;
+            }
+
+            if (size<0) {
+                DEBUG('e', "Error: invalid size.\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            char *buffer = new char[size];
+
         }
         #endif
         #endif    

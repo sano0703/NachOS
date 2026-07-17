@@ -111,7 +111,6 @@ public:
     }
 
     bool CreateSwapDirectory() {
-        // TODO: crear directorio /swap
         return true;
     }
 

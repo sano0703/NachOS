@@ -35,6 +35,7 @@
 #define SC_CHDIR   17
 #define SC_MKDIR   18
 #define SC_LS      19
+#define SC_CWD     20
 
 
 #ifndef IN_ASM
@@ -71,6 +72,8 @@ int Chdir(const char *path);
 int Mkdir(char* name);
 
 int Ls(char *path);
+
+int GetCwd(char *path);
 
 /// Only return once the the user program `id` has finished.
 ///

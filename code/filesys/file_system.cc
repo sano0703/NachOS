@@ -188,7 +188,7 @@ FileSystem::CreateSwapDirectory() {
         directoryFile = TranslatePath((char*)"/", true);
 
         if (!directoryFile) {
-            DEBUG('e', "No se pudo abrir el directorio /\n");
+            DEBUG('f', "No se pudo abrir el directorio /\n");
             delete dir;
             return false;
         }
@@ -198,7 +198,7 @@ FileSystem::CreateSwapDirectory() {
 
         if (dir->Find("swap") != -1) {
             if (!Remove("/swap")) {
-                DEBUG('e', "No se pudo eliminar el directorio /swap\n");
+                DEBUG('f', "No se pudo eliminar el directorio /swap\n");
                 delete dir;
                 return false;
             }
@@ -207,7 +207,7 @@ FileSystem::CreateSwapDirectory() {
         delete dir;
 
         if (!MakeDirectory("/swap")) {
-            DEBUG('e', "No se pudo crear el directorio /swap\n");
+            DEBUG('f', "No se pudo crear el directorio /swap\n");
             return false;
         }
         return true;
@@ -324,7 +324,7 @@ FileSystem::Create(const char *path, unsigned initialSize)
                 dir->WriteBack(directoryFile);
                 
             } else {
-                DEBUG('e', "No hay suficiente espacio en el disco para crear el archivo: %s\n", path);
+                DEBUG('f', "No hay suficiente espacio en el disco para crear el archivo: %s\n", path);
                 freeMapFile->GetFileTableEntry()->metadata_lock->Release();
             }
             delete h;
@@ -1203,41 +1203,8 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
     if (names) delete names;
 
     if (file && file_is_cwd && isDirectory) {
-        //Creamos una copia del cwd open_file
-        
-        bool file_table_lock_released = false;
-        file_table_lock->Acquire();
-        FileTableEntry *file_table_entry = GetFileTableEntryBySector(file->GetFileTableEntry()->sector);
-        if (file_table_entry != nullptr && !file_table_entry->readyToRemove) {
-            file = new OpenFile(file_table_entry->hdr, file_table_entry);
-            file_table_entry->numThreadsUsingFile++;
-        }
-        if (file_table_entry != nullptr && file_table_entry->readyToRemove) {
-            file = nullptr;
-        }
-        if (file_table_entry == nullptr) {
-            // Creamos la entrada en la file table
-            FileHeader *hdr = new FileHeader;
-            hdr->FetchFrom(file->GetFileTableEntry()->sector);
-            file_table_entry = CreateFileTableEntry(file->GetFileTableEntry()->sector, file->GetFileTableEntry()->file_name, hdr);
-            if (InsertFileTableEntry(file_table_entry)) {
-                file_table_lock->Release();
-                file_table_lock_released = true;
-                file = new OpenFile(hdr, file_table_entry);
-            } else {
-                // no hay mas espacio en la tabla
-                file_table_lock->Release();
-                file_table_lock_released = true;
-                delete hdr;
-                delete file_table_entry->data_lock;
-                delete file_table_entry->metadata_lock;
-                delete [] file_table_entry->file_name;
-                delete file_table_entry;
-                file = nullptr;
-            }
-        }
-        if (!file_table_lock_released) file_table_lock->Release();
-
+        //Creamos una copia del cwd OpenFile
+        file = OpenDirectory(file->GetFileTableEntry()->sector, file->GetFileTableEntry()->file_name);
     }
 
     if (file_is_cwd && !isDirectory) {
