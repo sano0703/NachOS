@@ -159,7 +159,7 @@ public:
 
     #ifdef FILESYS_NEEDED
     OpenFile *GetCwd() const;
-    bool SetCwd(OpenFile* newDir);
+    void SetCwd(OpenFile* newDir);
     #endif
 
 private:

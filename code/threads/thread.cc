@@ -61,6 +61,9 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
     childProcessTable = new Table<Thread*>();
     exitStatus = 0;
 #endif
+#ifdef FILESYS_NEEDED
+    cwd = nullptr;
+#endif
     if (strcmp(threadName, "main")) aliveThreadsLock->Acquire();
     numAliveThreads++;
     if (strcmp(threadName, "main")) aliveThreadsLock->Release();
@@ -88,6 +91,10 @@ Thread::~Thread()
         delete fdTable;
         if (space) delete space;
         delete childProcessTable;
+    #endif
+
+    #ifdef FILESYS_NEEDED
+        if (cwd) delete cwd;
     #endif
 
     ASSERT(this != currentThread);
@@ -225,6 +232,11 @@ Thread::Finish()
         // por este thread en la maquina virtual.
         if (space) delete space;
         space = nullptr;
+    #endif
+
+    #ifdef FILESYS_NEEDED
+        if (cwd) delete cwd;
+        cwd = nullptr;
     #endif
 
     if (joinable) sem_join->V();
@@ -398,7 +410,7 @@ Thread::GetCwd() const {
     return cwd;
 }
 
-bool 
+void 
 Thread::SetCwd(OpenFile* newDir) {
     cwd = newDir;
 }
