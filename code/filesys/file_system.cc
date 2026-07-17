@@ -1230,7 +1230,7 @@ FileSystem::DirectorySectorToAbsolutePath(int sector) {
     directoryFile->GetFileTableEntry()->metadata_lock->Release();
     delete directoryFile;
     for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
-        if (dir->GetRaw()->table[i].inUse && dir->GetRaw()->table[i].sector == sector) {
+        if (dir->GetRaw()->table[i].inUse && dir->GetRaw()->table[i].sector == (unsigned)sector) {
             int length = strlen(dir->GetRaw()->table[i].name) + 1;
             dirName = new char[length];
             snprintf(dirName, length, "%s", dir->GetRaw()->table[i].name);

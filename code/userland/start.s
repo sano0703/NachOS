@@ -164,6 +164,13 @@ Ls:
         syscall
         j       $31
         .end    Ls
+        .globl  GetCwd
+        .ent    GetCwd
+GetCwd:
+        addiu   $2, $0, SC_CWD
+        syscall
+        j       $31
+        .end    GetCwd
 
 /// Dummy function to keep gcc happy.
         .globl  __main

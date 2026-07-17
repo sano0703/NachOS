@@ -791,7 +791,28 @@ SyscallHandler(ExceptionType _et)
                 break;
             }
 
-            char *buffer = new char[size];
+            char *absolutePath = fileSystem->DirectorySectorToAbsolutePath(currentThread->GetCwd()->GetFileTableEntry()->sector);
+
+            if (!absolutePath) {
+                DEBUG('e', "Error: No se pudo obtener la ruta absoluta del cwd\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            if ((int)strlen(absolutePath) >= size) {
+                DEBUG('e', "Error: La longitud del absolutePath del cwd es mayor al size del buffer del usuario\n");
+                machine->WriteRegister(2, -1);
+                delete [] absolutePath;
+                break;
+            }
+
+            WriteBufferToUser(absolutePath, userAddress, strlen(absolutePath) + 1);
+
+            delete [] absolutePath;
+
+            machine->WriteRegister(2, 0);
+
+            break;
 
         }
         #endif

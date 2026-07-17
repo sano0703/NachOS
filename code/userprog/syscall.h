@@ -73,7 +73,7 @@ int Mkdir(char* name);
 
 int Ls(char *path);
 
-int GetCwd(char *path);
+int GetCwd(char *buffer, int size);
 
 /// Only return once the the user program `id` has finished.
 ///

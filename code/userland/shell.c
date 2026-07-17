@@ -12,7 +12,7 @@
 static inline void
 WritePrompt(OpenFileId output)
 {
-    static const char PROMPT[] = "--> ";
+    static const char PROMPT[] = "$ ";
     Write(PROMPT, sizeof PROMPT - 1, output);
 }
 
@@ -96,8 +96,13 @@ main(void)
     const OpenFileId OUTPUT = CONSOLE_OUTPUT;
     char             line[MAX_LINE_SIZE];
     char            *argv[MAX_ARG_COUNT];
+    char            cwd[256];
 
     for (;;) {
+        if (GetCwd(cwd, sizeof(cwd)) < 0) {
+            puts("[error al obtener cwd]");
+        }
+        Write(cwd, strlen(cwd), OUTPUT);
         WritePrompt(OUTPUT);
         const unsigned lineSize = ReadLine(line, MAX_LINE_SIZE, INPUT);
         if (lineSize == 0) {
