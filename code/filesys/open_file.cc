@@ -199,7 +199,8 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     }
 
     if (file_table_entry->hdr->NumSectors() * SECTOR_SIZE < position + numBytes) {
-        unsigned cantidad_sectores_agregar = DivRoundUp(position + numBytes - file_table_entry->hdr->FileLength(), SECTOR_SIZE);
+        unsigned sectores_totales = DivRoundUp(position + numBytes, SECTOR_SIZE);
+        unsigned cantidad_sectores_agregar = sectores_totales - file_table_entry->hdr->NumSectors();
         unsigned sectores_asignados = file_table_entry->hdr->AddSectors(position + numBytes, cantidad_sectores_agregar);
         if (sectores_asignados < cantidad_sectores_agregar) {
             file_table_entry->data_lock->Release();

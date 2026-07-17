@@ -139,7 +139,8 @@ AddressSpace::AddressSpace(const char *filename, Thread *_owner)
     char fname[64];
     unsigned int owner_id_truncated = (long int)owner_id & 0xFFFF;
     sprintf(fname, SWAP_FILE_PATH, owner_id_truncated);
-    if (!fileSystem->Create(fname, size)) {
+    if (!fileSystem->Create(fname, size)) { // No lo creamos con tamano 0 porque despues se escribe en cualquier posicion
+                                            // (no arrancan escribiendo desde la pos 0)
         DEBUG('e', "No se pudo crear el archivo swap: %s\n", fname);
     }
     #endif
