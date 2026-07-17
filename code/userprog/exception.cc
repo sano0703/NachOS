@@ -279,7 +279,6 @@ SyscallHandler(ExceptionType _et)
 
         case SC_HALT:
             DEBUG('e', "Shutdown, initiated by user program.\n");
-            // TODO:: eliminar archivos de swap de programas que no terminaron
             interrupt->Halt();
             break;
 
@@ -568,7 +567,15 @@ SyscallHandler(ExceptionType _et)
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
-            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector));
+            OpenFile *child_cwd = fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector);
+            if (!child_cwd) {
+                delete [] filename;
+                delete child_process;
+                DEBUG('e', "No es posible abrir el cwd del proceso padre en la syscall EXEC\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            child_process->SetCwd(child_cwd);
             #endif
             #endif
 
@@ -616,14 +623,21 @@ SyscallHandler(ExceptionType _et)
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
-            // TODO: si OpenDirectory es nullptr, no crear el child_process y retornar error
-            child_process->SetCwd(fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector));
+            OpenFile *child_cwd = fileSystem->OpenDirectory(currentThread->GetCwd()->GetFileTableEntry()->sector);
+            if (!child_cwd) {
+                delete [] filename;
+                delete child_process;
+                DEBUG('e', "No es posible abrir el cwd del proceso padre en la syscall EXEC2\n");
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            child_process->SetCwd(child_cwd);
             #endif
             #endif
 
             OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
             if (!executable) {
-                DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
+                DEBUG('e', "Unable to open file %s in EXEC2 syscall\n", filename);
                 delete [] filename;
                 machine->WriteRegister(2, -1);
                 break;

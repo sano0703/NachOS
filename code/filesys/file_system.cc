@@ -99,8 +99,6 @@ FileSystem::FileSystem(bool format)
         // Flush the bitmap and directory `FileHeader`s back to disk.
         // We need to do this before we can `Open` the file, since open reads
         // the file header off of disk (and currently the disk has garbage on
-
-        // TODO:: crear archivos . y ..
         // it!).
 
         // Creamos hard links . y .. para el directorio root
@@ -960,7 +958,7 @@ FileSystem::MakeDirectory(const char *path) {
         return false;
     }
 
-    freeMapFile->GetFileTableEntry()->metadata_lock->Acquire(); // TODO: VER SI TOMAR TAMBIEN EL METADATA_LOCK
+    freeMapFile->GetFileTableEntry()->metadata_lock->Acquire();
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
     

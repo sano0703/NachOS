@@ -133,17 +133,25 @@ Directory::Add(const char *name, int newSector)
         if (!raw.table[i].inUse) {
             raw.table[i].inUse = true;
             strncpy(raw.table[i].name, name, FILE_NAME_MAX_LEN);
+            raw.table[i].name[FILE_NAME_MAX_LEN] = '\0';
             raw.table[i].sector = newSector;
             return true;
         }
     }
 
-    // TODO:: chequear que no nos pasamos del tamano maximo de un archivo
-    // y que hay suficiente espacio disponible. Retornar false si no hay espacio
+    unsigned newSize = raw.tableSize * 2;
 
-    DirectoryEntry *new_table = new DirectoryEntry[raw.tableSize * 2];
+    if ((newSize * sizeof(DirectoryEntry)) > MAX_FILE_SIZE) {
+        if (((raw.tableSize + 1) * sizeof(DirectoryEntry)) > MAX_FILE_SIZE) {
+            // no puedo agrandar la tabla de dirEntries
+            return false;
+        }
+        newSize = raw.tableSize + 1;
+    }
 
-    for (unsigned i = 0; i < raw.tableSize * 2; i++) {
+    DirectoryEntry *new_table = new DirectoryEntry[newSize];
+
+    for (unsigned i = 0; i < newSize; i++) {
         if (i < raw.tableSize) {
             new_table[i] = raw.table[i];
             continue;
@@ -151,6 +159,7 @@ Directory::Add(const char *name, int newSector)
 
         if (i == raw.tableSize) {
             strncpy(new_table[i].name, name, FILE_NAME_MAX_LEN);
+            new_table[i].name[FILE_NAME_MAX_LEN] = '\0';
             new_table[i].sector = newSector;
             new_table[i].inUse = true;
             continue;
@@ -162,7 +171,7 @@ Directory::Add(const char *name, int newSector)
     delete [] raw.table;
 
     raw.table = new_table;
-    raw.tableSize = raw.tableSize * 2;
+    raw.tableSize = newSize;
 
     return true;
 }
