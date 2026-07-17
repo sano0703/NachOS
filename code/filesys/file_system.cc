@@ -494,6 +494,9 @@ FileSystem::Remove(const char *path)
                                             // que luego habran ese archivo compartiran ese mismo fileH
         
         file_table_entry = CreateFileTableEntry(sector, fileH);
+        // No nos fijamos si ya existe la entrada en la fileTable ya que
+        // ya nos fijamos antes. No llamamos a OpenDirectory porque necesitamos tener
+        // tomado el lock de la fileTable
         if (InsertFileTableEntry(file_table_entry)) {
             file_table_lock->Release();
             OpenFile *directoryFileToRemove = new OpenFile(fileH, file_table_entry);
@@ -1184,8 +1187,95 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
 }
 
 char *
+FileSystem::DirectorySectorToAbsolutePath(int sector) {
+    if (sector < 0) return nullptr;
+    return nullptr;
+}
+
+char *
 FileSystem::SectorToAbsolutePath(int sector) {
     if (sector < 0) return nullptr;
+    if (sector == DIRECTORY_SECTOR) {
+        char *absolutePath = new char[2];
+        snprintf(absolutePath, 2, "%s", "/");
+        return absolutePath;
+    }
+    Directory *dir = new Directory();
+    OpenFile *directoryFile = OpenDirectory(DIRECTORY_SECTOR);
+    if (!directoryFile) {
+        delete dir;
+        return nullptr;
+    }
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    dir->FetchFrom(directoryFile);
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+    char *fileName = nullptr;
+    int sectorOfParentDir = -1;
+    List<DirectoryEntry> *dirEntryQueue = new List<DirectoryEntry>();
+    List<int> *parentDirSectorQueue = new List<int>();
+    for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+        if (dir->GetRaw()->table[i].inUse && strcmp(dir->GetRaw()->table[i].name, ".") != 0 && strcmp(dir->GetRaw()->table[i].name, "..") != 0) {
+            dirEntryQueue->Append(dir->GetRaw()->table[i]);
+            parentDirSectorQueue->Append(DIRECTORY_SECTOR);
+        }
+    }
+    delete dir;
+    delete directoryFile;
+    while (!dirEntryQueue->IsEmpty()) {
+        DirectoryEntry dirEntry = dirEntryQueue->Pop();
+        int parentDirSector = parentDirSectorQueue->Pop();
+        if (!dirEntry.inUse) continue;
+        if (dirEntry.sector == (unsigned)sector) {
+            int length = strlen(dirEntry.name) + 1;
+            fileName = new char[length];
+            snprintf(fileName, length, "%s", dirEntry.name);
+            sectorOfParentDir = parentDirSector;
+            break;
+        }
+        FileHeader *hdr = new FileHeader;
+        hdr->FetchFrom(dirEntry.sector);
+        if (!hdr->GetIsDirectory()) {
+            delete hdr;
+            continue;
+        }
+        delete hdr;
+        dir = new Directory();
+        directoryFile = OpenDirectory(dirEntry.sector);
+        if (!directoryFile) {
+            delete dir;
+            continue;
+        }
+        directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+        dir->FetchFrom(directoryFile);
+        directoryFile->GetFileTableEntry()->metadata_lock->Release();
+        for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+            if (dir->GetRaw()->table[i].inUse && strcmp(dir->GetRaw()->table[i].name, ".") != 0 && strcmp(dir->GetRaw()->table[i].name, "..") != 0) {
+                dirEntryQueue->Append(dir->GetRaw()->table[i]);
+                parentDirSectorQueue->Append(dirEntry.sector);
+            }
+        }
+        delete dir;
+        delete directoryFile;
 
-    
+    }
+    delete dirEntryQueue;
+    delete parentDirSectorQueue;
+
+    if (sectorOfParentDir == -1) {
+        // archivo no encontrado
+        return nullptr;
+    }
+
+    char *path = DirectorySectorToAbsolutePath(sectorOfParentDir);
+    if (!path) {
+        // sector invalido
+        delete [] fileName;
+        return nullptr;
+    }
+    int length = strlen(path) + strlen(fileName) + 1;
+    char *absolutePath = new char[length];
+    snprintf(absolutePath, length, "%s%s", path, fileName);
+    delete [] path;
+    delete [] fileName;
+    return absolutePath;
 }

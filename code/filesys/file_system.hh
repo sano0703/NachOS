@@ -183,6 +183,8 @@ public:
 
     char *SectorToAbsolutePath(int sector);
 
+    char *DirectorySectorToAbsolutePath(int sector);
+
     bool CreateSwapDirectory();
 
 private:
