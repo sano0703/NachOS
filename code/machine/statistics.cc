@@ -45,5 +45,5 @@ Statistics::Print()
     printf("Console I/O: reads %lu, writes %lu\n",
            numConsoleCharsRead, numConsoleCharsWritten);
     printf("Paging: faults %lu\n", numPageFaults);
-    printf("TLB: hits %lu, hit_ratio %f\n", numTlbHits - numPageFaults, (float)(numTlbHits - numPageFaults) / ((float)numTlbHits));
+    printf("TLB: hits %lu, hit_ratio %.2f\n", numTlbHits - numPageFaults, (numTlbHits) ? (float)(numTlbHits - numPageFaults) / ((float)numTlbHits) : 0);
 }
