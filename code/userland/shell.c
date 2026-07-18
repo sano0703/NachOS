@@ -97,11 +97,14 @@ main(void)
     char            cwd[256];
 
     for (;;) {
-        if (GetCwd(cwd, sizeof(cwd)) < 0) {
+        if (GetCwd(cwd, sizeof(cwd)-2) < 0) {
             puts("[error al obtener cwd]");
         }
+        int length = strlen(cwd);
+        cwd[length] = '$';
+        cwd[length+1] = ' ';
+        cwd[length+2] = '\0';
         Write(cwd, strlen(cwd), OUTPUT);
-        WritePrompt(OUTPUT);
         const unsigned lineSize = ReadLine(line, MAX_LINE_SIZE, INPUT);
         if (lineSize == 0) {
             continue;
