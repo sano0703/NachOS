@@ -215,6 +215,7 @@ Initialize(int argc, char **argv)
     // object to save its state.
     currentThread = new Thread("main", false);
     currentThread->SetStatus(RUNNING);
+    numAliveThreads++;
 
     interrupt->Enable();
     SystemDep::CallOnUserAbort(Cleanup);  // If user hits ctl-C...

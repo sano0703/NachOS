@@ -64,9 +64,6 @@ Thread::Thread(const char *threadName, bool _joinable, int _priority)
 #ifdef FILESYS_NEEDED
     cwd = nullptr;
 #endif
-    if (strcmp(threadName, "main")) aliveThreadsLock->Acquire();
-    numAliveThreads++;
-    if (strcmp(threadName, "main")) aliveThreadsLock->Release();
     if (currentThread) nextThreadIdLock->Acquire();
     thread_id = nextThreadId;
     nextThreadId++;
@@ -102,9 +99,6 @@ Thread::~Thread()
         SystemDep::DeallocBoundedArray((char *) stack,
                                        STACK_SIZE * sizeof *stack);
     }
-    if (aliveThreadsLock) aliveThreadsLock->Acquire();
-    numAliveThreads--;
-    if (aliveThreadsLock) aliveThreadsLock->Release();
 }
 
 /// Invoke `(*func)(arg)`, allowing caller and callee to execute
@@ -130,6 +124,12 @@ Thread::Fork(VoidFunctionPtr func, void *arg)
 
     DEBUG('t', "Forking thread \"%s\" with func = %p, arg = %p\n",
           name, func, arg);
+
+    if (strcmp(name, "main")) {
+        aliveThreadsLock->Acquire();
+        numAliveThreads++;
+        aliveThreadsLock->Release();
+    }
 
     StackAllocate(func, arg);
 
@@ -246,7 +246,8 @@ Thread::Finish()
     // Para que nachos termine cuando ya no hay mas threads que ejecutar
 
     aliveThreadsLock->Acquire();
-    if (numAliveThreads < 2) {
+    numAliveThreads--;
+    if (numAliveThreads < 1) {
         aliveThreadsLock->Release();
         interrupt->Halt();
     }
