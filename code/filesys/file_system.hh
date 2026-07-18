@@ -153,7 +153,7 @@ public:
     bool Remove(const char *name);
 
     /// List all the files in the file system.
-    void ListFiles();
+    void ListFiles(int dirSector, int numSpaces);
 
     /// Check the filesystem.
     bool Check();

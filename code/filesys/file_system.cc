@@ -560,15 +560,47 @@ FileSystem::Remove(const char *path)
 
 /// List all the files in the file system directory.
 void
-FileSystem::ListFiles()
+FileSystem::ListFiles(int dirSector, int numSpaces)
 {
+    OpenFile *directoryFile = OpenDirectory(dirSector);
 
-    // TODO:: hacer que liste todos los archivos de todos los subdirectorios existentes
+    if (!directoryFile) return;
 
     Directory *dir = new Directory();
 
-    dir->FetchFrom(currentThread->GetCwd());
-    dir->ListNames();
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    dir->FetchFrom(directoryFile);
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+
+    delete directoryFile;
+
+    char *buffer = new char[numSpaces+256];
+
+    for (int i = 0; i < numSpaces; i++) {
+        buffer[i] = ' ';
+    }
+
+    FileHeader *hdr = nullptr;
+
+    for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+        if (dir->GetRaw()->table[i].inUse) {
+            hdr = new FileHeader;
+            hdr->FetchFrom(dir->GetRaw()->table[i].sector);
+            if (!hdr->GetIsDirectory()) {
+                delete hdr;
+                snprintf(&buffer[numSpaces], 256, "%s", dir->GetRaw()->table[i].name);
+                printf("%s\n", buffer);
+                continue;
+            }
+            delete hdr;
+            snprintf(&buffer[numSpaces], 256, "%s/", dir->GetRaw()->table[i].name);
+            printf("%s\n", buffer);
+            if (strcmp(dir->GetRaw()->table[i].name, ".") == 0 || strcmp(dir->GetRaw()->table[i].name, "..") == 0) continue;
+            ListFiles(dir->GetRaw()->table[i].sector, numSpaces + 5);
+        }
+    }
+
+    delete [] buffer;
     delete dir;
 }
 
@@ -682,13 +714,32 @@ CheckDirectory(const RawDirectory *rd, Bitmap *shadowMap)
             }
 
             // Check sector.
-            error |= CheckSector(e->sector, shadowMap);
+            if (strcmp(e->name, ".") != 0 && strcmp(e->name, "..") != 0) {
+                error |= CheckSector(e->sector, shadowMap);
+            }
 
             // Check file header.
             FileHeader *h = new FileHeader;
             const RawFileHeader *rh = h->GetRaw();
             h->FetchFrom(e->sector);
-            error |= CheckFileHeader(rh, e->sector, shadowMap);
+            if (strcmp(e->name, ".") != 0 && strcmp(e->name, "..") != 0) {
+                error |= CheckFileHeader(rh, e->sector, shadowMap);
+            }
+            OpenFile *directoryFile = nullptr;
+            if (h->GetIsDirectory() && strcmp(e->name, ".") != 0 && strcmp(e->name, "..") != 0) {
+                if ((directoryFile = fileSystem->OpenDirectory(e->sector)) == nullptr) {
+                    error |= 1;
+                    DEBUG('f', "No se pudo abrir el openFile asociado a un directorio\n");
+                } else {
+                    Directory *dir = new Directory();
+                    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+                    dir->FetchFrom(directoryFile);
+                    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+                    delete directoryFile;
+                    CheckDirectory(dir->GetRaw(), shadowMap);
+                    delete dir;
+                }
+            }
             delete h;
         }
     }
@@ -698,6 +749,7 @@ CheckDirectory(const RawDirectory *rd, Bitmap *shadowMap)
 bool
 FileSystem::Check()
 {
+
     DEBUG('f', "Performing filesystem check\n");
     bool error = false;
 
@@ -731,11 +783,20 @@ FileSystem::Check()
 
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
     freeMap->FetchFrom(freeMapFile);
-    Directory *dir = new Directory();
-    const RawDirectory *rdir = dir->GetRaw();
-    dir->FetchFrom(currentThread->GetCwd());
-    error |= CheckDirectory(rdir, shadowMap);
-    delete dir;
+    OpenFile *directoryFile = OpenDirectory(DIRECTORY_SECTOR);
+    if (!directoryFile) {
+        error |= 1;
+        DEBUG('f', "No se pudo abrir el openFile del directorio /\n");
+    } else {
+        Directory *dir = new Directory();
+        const RawDirectory *rdir = dir->GetRaw();
+        directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+        dir->FetchFrom(directoryFile);
+        directoryFile->GetFileTableEntry()->metadata_lock->Release();
+        delete directoryFile;
+        error |= CheckDirectory(rdir, shadowMap);
+        delete dir;
+    }
 
     // The two bitmaps should match.
     DEBUG('f', "Checking bitmap consistency.\n");
@@ -758,6 +819,8 @@ FileSystem::Check()
 void
 FileSystem::Print()
 {
+    // TODO:: hacerlo para subdirectorios
+
     FileHeader *bitH    = new FileHeader;
     FileHeader *dirH    = new FileHeader;
     Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
