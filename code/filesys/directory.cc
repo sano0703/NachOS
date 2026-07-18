@@ -221,11 +221,11 @@ Directory::ListConsole(SynchConsole* console) const {
 /// List all the file names in the directory, their `FileHeader` locations,
 /// and the contents of each file.  For debugging.
 void
-Directory::Print() const
+Directory::Print(char *dirName) const
 {
     FileHeader *hdr = new FileHeader;
 
-    printf("Directory contents:\n");
+    printf("Directory %s contents:\n", dirName);
     for (unsigned i = 0; i < raw.tableSize; i++) {
         if (raw.table[i].inUse) {
             printf("\nDirectory entry:\n"

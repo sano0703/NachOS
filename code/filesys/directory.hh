@@ -61,7 +61,7 @@ public:
 
     /// Verbose print of the contents of the directory -- all the file names
     /// and their contents.
-    void Print() const;
+    void Print(char *dirName) const;
 
     List<char*> *GetDirEntrieNames();
 

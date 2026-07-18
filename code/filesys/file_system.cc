@@ -134,7 +134,7 @@ FileSystem::FileSystem(bool format)
 
         if (debug.IsEnabled('f')) {
             freeMap->Print();
-            dir->Print();
+            dir->Print((char*)"/");
 
             delete freeMap;
             delete dir;
@@ -810,6 +810,49 @@ FileSystem::Check()
     return !error;
 }
 
+static void
+PrintDirectory(int dirSector, char *dirName)
+{
+    OpenFile *directoryFile = fileSystem->OpenDirectory(dirSector);
+
+    if (!directoryFile) return;
+
+    Directory *dir = new Directory();
+
+    directoryFile->GetFileTableEntry()->metadata_lock->Acquire();
+    dir->FetchFrom(directoryFile);
+    directoryFile->GetFileTableEntry()->metadata_lock->Release();
+
+    delete directoryFile;
+
+    FileHeader *hdr = nullptr;
+
+    dir->Print(dirName);
+
+    printf("--------------------------------\n");
+
+    for (unsigned i = 0; i < dir->GetRaw()->tableSize; i++) {
+        if (dir->GetRaw()->table[i].inUse) {
+            hdr = new FileHeader;
+            hdr->FetchFrom(dir->GetRaw()->table[i].sector);
+            if (!hdr->GetIsDirectory()) {
+                delete hdr;
+                continue;
+            }
+            delete hdr;
+            if (strcmp(dir->GetRaw()->table[i].name, ".") == 0 || strcmp(dir->GetRaw()->table[i].name, "..") == 0) continue;
+            int length = strlen(dirName) + strlen(dir->GetRaw()->table[i].name) + 2;
+            char *buffer = new char[strlen(dirName) + strlen(dir->GetRaw()->table[i].name) + 2];
+            snprintf(buffer, length, "%s%s/", dirName, dir->GetRaw()->table[i].name);
+            PrintDirectory(dir->GetRaw()->table[i].sector, buffer);
+            delete [] buffer;
+        }
+    }
+
+    delete dir;
+}
+
+
 /// Print everything about the file system:
 /// * the contents of the bitmap;
 /// * the contents of the directory;
@@ -824,7 +867,6 @@ FileSystem::Print()
     FileHeader *bitH    = new FileHeader;
     FileHeader *dirH    = new FileHeader;
     Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
-    Directory  *dir     = new Directory();
 
     printf("--------------------------------\n");
     bitH->FetchFrom(FREE_MAP_SECTOR);
@@ -837,16 +879,13 @@ FileSystem::Print()
     printf("--------------------------------\n");
     freeMap->FetchFrom(freeMapFile);
     freeMap->Print();
+    printf("--------------------------------\n");
 
-    printf("--------------------------------\n");
-    dir->FetchFrom(currentThread->GetCwd());
-    dir->Print();
-    printf("--------------------------------\n");
+    PrintDirectory(DIRECTORY_SECTOR, (char*)"/");
 
     delete bitH;
     delete dirH;
     delete freeMap;
-    delete dir;
 }
 
 FileTableEntry **
