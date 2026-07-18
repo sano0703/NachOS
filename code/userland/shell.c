@@ -66,9 +66,6 @@ PrepareArguments(char *line, char **argv, unsigned argvSize)
     // characters, so as to be able to treat each argument as a standalone
     // string.
     //
-    // TODO: what happens if there are two consecutive spaces?, and what
-    //       about spaces at the beginning of the line?, and at the end?
-    //
     // TODO: what if the user wants to include a space as part of an
     //       argument?
     for (unsigned i = 0; line[i] != '\0'; i++) {
@@ -80,6 +77,7 @@ PrepareArguments(char *line, char **argv, unsigned argvSize)
                 return 0;
             }
             line[i] = '\0';
+            if (line[i+1] == ARG_SEPARATOR) continue;
             argv[argCount] = &line[i + 1];
             argCount++;
         }
