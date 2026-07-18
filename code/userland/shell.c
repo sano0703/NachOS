@@ -160,6 +160,11 @@ main(void)
             continue;
         }
 
+        if (line_length > 3 && line[0] == 'e' && line[1] == 'x' && line[2] == 'i' && line[3] == 't') {
+            Exit(0);
+            continue;
+        }
+
         // Comment and uncomment according to whether command line arguments
         // are given in the system call or not.
         //const SpaceId newProc = Exec(line);
