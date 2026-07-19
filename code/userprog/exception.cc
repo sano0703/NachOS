@@ -568,6 +568,16 @@ SyscallHandler(ExceptionType _et)
                 break;
             }            
 
+            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
+            if (!executable) {
+                DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
+                delete [] filename;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            delete executable;
+
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
@@ -582,16 +592,6 @@ SyscallHandler(ExceptionType _et)
             child_process->SetCwd(child_cwd);
             #endif
             #endif
-
-            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
-            if (!executable) {
-                DEBUG('e', "Unable to open file %s in EXEC syscall\n", filename);
-                delete [] filename;
-                machine->WriteRegister(2, -1);
-                break;
-            }
-
-            delete executable;
 
             AddressSpace *space = new AddressSpace(filename, child_process);
             child_process->space = space;
@@ -624,6 +624,16 @@ SyscallHandler(ExceptionType _et)
                 break;
             }            
 
+            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
+            if (!executable) {
+                DEBUG('e', "Unable to open file %s in EXEC2 syscall\n", filename);
+                delete [] filename;
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            delete executable;
+
             Thread *child_process = new Thread("", true, currentThread->GetPriority()); // ver si le ponemos la prioridad del padre
             #ifdef FILESYS_NEEDED
             #ifdef FILESYS
@@ -638,16 +648,6 @@ SyscallHandler(ExceptionType _et)
             child_process->SetCwd(child_cwd);
             #endif
             #endif
-
-            OpenFile *executable = fileSystem->Open(filename); // Nos aseguramos que el archivo existe
-            if (!executable) {
-                DEBUG('e', "Unable to open file %s in EXEC2 syscall\n", filename);
-                delete [] filename;
-                machine->WriteRegister(2, -1);
-                break;
-            }
-
-            delete executable;
 
             AddressSpace *space = new AddressSpace(filename, child_process);
             child_process->space = space;
