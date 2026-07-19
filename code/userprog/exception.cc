@@ -359,10 +359,11 @@ SyscallHandler(ExceptionType _et)
             {
                 #ifdef FILESYS_STUB
                 FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
-                delete fd_table_entry->file_name;
+                delete [] fd_table_entry->file_name;
                 delete fd_table_entry->open_file;
                 delete fd_table_entry;
                 DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
+                machine->WriteRegister(2, 0);
                 break;
                 #else
                 FdTableEntry *fd_table_entry = currentThread->GetFdTable()->Remove(fid);
@@ -372,6 +373,7 @@ SyscallHandler(ExceptionType _et)
                 DEBUG('e', "Succed in closing file descriptor %d.\n", fid);
                 #endif
             }
+            machine->WriteRegister(2, 0);
             break;
         }
 
@@ -407,6 +409,8 @@ SyscallHandler(ExceptionType _et)
             if (fid < 0) {
                 DEBUG('e', "Error: file descriptor table is full.\n");
                 delete fileToOpen; 
+                delete [] fd_table_entry->file_name;
+                delete fd_table_entry;
                 machine->WriteRegister(2, -1);
                 break;
             }
