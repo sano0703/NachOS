@@ -76,5 +76,31 @@ int streq(const char *a, const char *b) {
         return -1;
     }
 
-    return -1;
+    return 0;
+}
+
+void *memcpy(void *dest, const void *src, unsigned n) {
+    char *d = (char *)dest;
+    const char *s = (const char *)src;
+    for (unsigned i = 0; i < n; i++) {
+        d[i] = s[i];
+    }
+    return dest;
+}
+
+const char *strrchr2(const char *str, char character) {
+
+    const char *p = 0;
+
+    while (*str != '\0') {
+        if (*str == character) {
+            p = str;
+        }
+        str++;
+    }
+
+    if (character == '\0') return str;
+
+    return p;
+
 }
