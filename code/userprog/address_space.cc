@@ -211,9 +211,9 @@ AddressSpace::SaveState()
     for(unsigned int i=0; i<TLB_SIZE; i++) {
         TranslationEntry entryTemp = machine->GetMMU()->tlb[i];
         if (entryTemp.valid) {
-            currentThread->space->pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty;
-            currentThread->space->pageTable[entryTemp.virtualPage].use = entryTemp.use;
-            currentThread->space->pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly;
+            pageTable[entryTemp.virtualPage].dirty = entryTemp.dirty;
+            pageTable[entryTemp.virtualPage].use = entryTemp.use;
+            pageTable[entryTemp.virtualPage].readOnly = entryTemp.readOnly;
         }
     }
     #endif

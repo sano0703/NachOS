@@ -851,7 +851,6 @@ SyscallHandler(ExceptionType _et)
 
 static void
 PageFaultHandler(ExceptionType _et) {
-    #ifdef DEMAND_LOADING
     FreeMemoryMapLock->Acquire();
     int badAddr = machine->ReadRegister(BAD_VADDR_REG);
     unsigned vpn = currentThread->space->GetVpn((unsigned)badAddr);
@@ -866,6 +865,8 @@ PageFaultHandler(ExceptionType _et) {
     TranslationEntry t = currentThread->space->GetPageEntry(vpn);
 
     // ya despues de esta linea me pudieron haber mandado la pagina a swap y no me entere, porque solo tengo una copia de la entrada (si no tengo lock)
+
+    #ifdef DEMAND_LOADING
 
     char *mainMemory = machine->mainMemory;
 
@@ -984,6 +985,8 @@ PageFaultHandler(ExceptionType _et) {
     }
     #endif
 
+    #endif
+
     // Si llegue aca es porque la pagina esta en memoria pero no esta la traduccion en la tlb
 
     //  FreeMemoryMapLock->Acquire(); // Una vez que tome este lock, nadie puede mandar la entrada que vaya a poner en la tlb a swap
@@ -994,9 +997,6 @@ PageFaultHandler(ExceptionType _et) {
     nextTLBindexToUse = (nextTLBindexToUse + 1) % TLB_SIZE; // proteger
     #endif
     FreeMemoryMapLock->Release();
-    #else
-    DefaultHandler(_et);
-    #endif
 }
 
 
