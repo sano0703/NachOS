@@ -1,4 +1,0 @@
-1- Falta implementar subdirectorios (ejercicio 4).
-
-2- Archivos extensibles está implementado, pero el archivo del directorio raíz sigue
-   estando limitado a 10 archivos como máximo.
