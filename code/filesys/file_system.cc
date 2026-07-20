@@ -862,8 +862,6 @@ PrintDirectory(int dirSector, char *dirName)
 void
 FileSystem::Print()
 {
-    // TODO:: hacerlo para subdirectorios
-
     FileHeader *bitH    = new FileHeader;
     FileHeader *dirH    = new FileHeader;
     Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
@@ -1197,8 +1195,9 @@ FileSystem::TranslatePath(char *path, bool isDirectory) {
         int sector = dir->Find(name);
         file->GetFileTableEntry()->metadata_lock->Release();
 
+        if (file && !file_is_cwd) delete file;
+
         if (sector == -1) {
-            if (file && !file_is_cwd) delete file;
             delete [] name;
             file = nullptr;
             break;
