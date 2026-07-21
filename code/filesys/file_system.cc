@@ -138,8 +138,6 @@ FileSystem::FileSystem(bool format)
 
             delete freeMap;
             delete dir;
-            delete mapH;
-            delete dirH;
         }
     } else {
         // If we are not formatting the disk, just open the files
